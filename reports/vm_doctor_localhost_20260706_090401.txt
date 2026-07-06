@@ -1,0 +1,949 @@
+VM DOCTOR REPORT: localhost @ 20260706_090401
+docker_present=True fix=False docker_prune=False os_id=debian
+
+== date ==
+Mon Jul  6 09:04:01 AM CDT 2026
+
+(rc=0)
+
+== uptime ==
+09:04:01 up 14:55,  2 users,  load average: 1.89, 0.76, 0.54
+
+(rc=0)
+
+== os_release ==
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13.5
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+
+(rc=0)
+
+== df ==
+Filesystem     Type      Size  Used Avail Use% Mounted on
+udev           devtmpfs  1.9G     0  1.9G   0% /dev
+tmpfs          tmpfs     393M  1.1M  392M   1% /run
+/dev/sda1      ext4       94G   50G   41G  56% /
+tmpfs          tmpfs     2.0G     0  2.0G   0% /dev/shm
+tmpfs          tmpfs     1.0M     0  1.0M   0% /run/credentials/systemd-journald.service
+tmpfs          tmpfs     5.0M     0  5.0M   0% /run/lock
+tmpfs          tmpfs     2.0G     0  2.0G   0% /tmp
+tmpfs          tmpfs     1.0M     0  1.0M   0% /run/credentials/getty@tty1.service
+tmpfs          tmpfs     393M  8.0K  393M   1% /run/user/1000
+
+(rc=0)
+
+== lsblk ==
+NAME   FSTYPE FSVER LABEL UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+sda                                                                           
+├─sda1 ext4   1.0         c16e4945-34c1-4977-9e12-cf515e949240     40G    52% /
+├─sda2                                                                        
+└─sda5 swap   1           06ad9d5b-7172-4ea4-80da-69002da30a60                [SWAP]
+sr0
+
+(rc=0)
+
+== free ==
+total        used        free      shared  buff/cache   available
+Mem:           3.8Gi       745Mi       206Mi       1.0Mi       3.2Gi       3.1Gi
+Swap:          4.0Gi        12Ki       4.0Gi
+
+(rc=0)
+
+== swap ==
+NAME      TYPE      SIZE USED PRIO
+/dev/sda5 partition   4G  12K   -2
+
+(rc=0)
+
+== top_mem ==
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+root        1096  0.5  3.9 2464764 160012 ?      Ssl  Jul05   4:52 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+root         434  0.0  1.9 116568 78116 ?        Ss   Jul05   0:44 /usr/lib/systemd/systemd-journald
+root        1077  0.1  1.4 1945164 57900 ?       Ssl  Jul05   0:55 /usr/bin/containerd
+root         977  0.0  0.4 336576 19504 ?        Ssl  Jul05   0:06 /usr/sbin/NetworkManager --no-daemon
+root           1  0.2  0.3  23704 14400 ?        Ss   Jul05   1:59 /sbin/init
+tim        51369 60.0  0.3  21116 13976 ?        S    09:04   0:00 python3 ./bin/../scripts/vm_doctor.py
+root       50484  0.0  0.3  19780 12860 ?        Ss   09:02   0:00 sshd-session: tim [priv]
+root         897  0.0  0.3 390916 12540 ?        Ssl  Jul05   0:00 /usr/sbin/ModemManager
+tim        12476  0.1  0.3  22476 12396 ?        Ss   07:58   0:04 /usr/lib/systemd/systemd --user
+root         462  0.0  0.2  37216 11476 ?        Ss   Jul05   0:02 /usr/lib/systemd/systemd-udevd
+root         833  0.0  0.2  20860 10896 ?        Ss   Jul05   0:00 /usr/bin/VGAuthService
+root         834  0.1  0.2 253392 10408 ?        Ssl  Jul05   1:21 /usr/bin/vmtoolsd
+root         844  0.0  0.2  19100  9048 ?        Ss   Jul05   0:15 /usr/lib/systemd/systemd-logind
+root       50479  0.0  0.1  21660  7856 ?        S    09:01   0:00 sudo du -xh / --max-depth=1
+root       51267  0.0  0.1  21660  7840 ?        S    09:03   0:00 sudo du -xh / --max-depth=1
+root        1081  0.0  0.1  11768  7812 ?        Ss   Jul05   0:00 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+polkitd      841  0.0  0.1 306544  7788 ?        Ssl  Jul05   0:02 /usr/lib/polkit-1/polkitd --no-debug --log-level=notice
+tim        50535  0.2  0.1  19940  7516 ?        S    09:02   0:00 sshd-session: tim@pts/1
+root         871  0.0  0.1  17524  6796 ?        Ss   Jul05   0:00 /usr/sbin/wpa_supplicant -u -s -O DIR=/run/wpa_supplicant GROUP=netdev
+tim        50536  0.1  0.1   9396  6276 pts/1    Ss+  09:02   0:00 -bash
+message+     838  0.0  0.1   8676  5144 ?        Ss   Jul05   0:39 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+tim        49926  0.0  0.1   9496  4876 ?        S    08:55   0:00 -bash
+tim        51387  500  0.1   9528  4304 ?        R    09:04   0:00 ps aux --sort=-%mem
+tim        12478  0.0  0.0  24644  3848 ?        S    07:58   0:00 (sd-pam)
+
+(rc=0)
+
+== top_cpu ==
+USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
+tim        51390  500  0.1   9528  4324 ?        R    09:04   0:00 ps aux --sort=-%cpu
+root       51270 50.0  0.0   7068  3784 ?        D    09:03   0:30 du -xh / --max-depth=1
+tim        51369 42.8  0.3  21116 13984 ?        S    09:04   0:00 python3 ./bin/../scripts/vm_doctor.py
+root       50482 38.5  0.0   7068  3696 ?        R    09:01   0:46 du -xh / --max-depth=1
+root       50232  0.8  0.0      0     0 ?        I    09:00   0:01 [kworker/3:2-cgroup_free]
+root       50191  0.6  0.0      0     0 ?        I    08:56   0:02 [kworker/0:2-events]
+root       25208  0.5  0.0      0     0 ?        I    08:35   0:10 [kworker/1:1-events]
+root        1096  0.5  3.9 2464764 160012 ?      Ssl  Jul05   4:52 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+root       50563  0.5  0.0      0     0 ?        I    09:02   0:00 [kworker/2:0-events]
+root       49894  0.3  0.0      0     0 ?        I    08:54   0:02 [kworker/3:0-events_freezable_pwr_efficient]
+root       49830  0.3  0.0      0     0 ?        I    08:49   0:02 [kworker/2:2-cgroup_free]
+root       50196  0.3  0.0      0     0 ?        I    08:57   0:01 [kworker/1:2-events]
+root       50026  0.3  0.0      0     0 ?        I    08:56   0:01 [kworker/2:1-cgroup_release]
+tim        50535  0.2  0.1  19940  7516 ?        S    09:02   0:00 sshd-session: tim@pts/1
+root           1  0.2  0.3  23704 14400 ?        Ss   Jul05   1:59 /sbin/init
+root       43961  0.2  0.0      0     0 ?        I    08:47   0:02 [kworker/3:1-events]
+root       43824  0.1  0.0      0     0 ?        I    08:43   0:02 [kworker/0:0-events]
+root         834  0.1  0.2 253392 10408 ?        Ssl  Jul05   1:21 /usr/bin/vmtoolsd
+root       22228  0.1  0.0      0     0 ?        I    08:25   0:02 [kworker/u20:2-flush-8:0]
+tim        12476  0.1  0.3  22476 12396 ?        Ss   07:58   0:04 /usr/lib/systemd/systemd --user
+tim        50536  0.1  0.1   9396  6276 pts/1    Ss+  09:02   0:00 -bash
+root        1077  0.1  1.4 1945164 57900 ?       Ssl  Jul05   0:55 /usr/bin/containerd
+root         434  0.0  1.9 116568 78116 ?        Ss   Jul05   0:44 /usr/lib/systemd/systemd-journald
+root       22613  0.0  0.0      0     0 ?        I    08:27   0:01 [kworker/u19:2-kvfree_rcu_reclaim]
+
+(rc=0)
+
+== du_root ==
+4.0K	/mnt
+4.0K	/srv
+8.0K	/media
+16K	/lost+found
+608K	/root
+5.5M	/etc
+196M	/boot
+426M	/opt
+4.1G	/home
+4.3G	/usr
+41G	/var
+50G	/
+
+(rc=0)
+
+== du_var ==
+4.0K	/var/cache/adduser
+4.0K	/var/cache/private
+4.0K	/var/lib/git
+4.0K	/var/lib/ieee-data
+4.0K	/var/lib/man-db
+4.0K	/var/lib/misc
+4.0K	/var/lib/os-prober
+4.0K	/var/lib/private
+4.0K	/var/lib/python
+4.0K	/var/lib/rancher
+4.0K	/var/lib/usb_modeswitch
+4.0K	/var/lib/wtmpdb
+4.0K	/var/local
+4.0K	/var/log/chrony
+4.0K	/var/log/private
+4.0K	/var/log/sysstat
+4.0K	/var/mail
+4.0K	/var/opt
+8.0K	/var/lib/aspell
+8.0K	/var/lib/chrony
+8.0K	/var/lib/dbus
+8.0K	/var/lib/gems
+8.0K	/var/lib/logrotate
+8.0K	/var/lib/sudo
+8.0K	/var/lib/vim
+8.0K	/var/log/runit
+8.0K	/var/spool/cron
+8.0K	/var/tmp/systemd-private-833a792b65a34f29bc216d0e36acabc0-chrony.service-P0Xo2Y
+8.0K	/var/tmp/systemd-private-833a792b65a34f29bc216d0e36acabc0-ModemManager.service-0OiTGm
+8.0K	/var/tmp/systemd-private-833a792b65a34f29bc216d0e36acabc0-polkit.service-zkZHLT
+8.0K	/var/tmp/systemd-private-833a792b65a34f29bc216d0e36acabc0-systemd-logind.service-7zCpyg
+12K	/var/lib/grub
+12K	/var/lib/sgml-base
+12K	/var/lib/vmware
+12K	/var/spool
+16K	/var/lib/dhcpcd
+16K	/var/lib/xml-core
+20K	/var/lib/NetworkManager
+24K	/var/lib/dictionaries-common
+28K	/var/lib/emacsen-common
+28K	/var/lib/pam
+36K	/var/tmp
+40K	/var/cache/ldconfig
+48K	/var/cache/dictionaries-common
+68K	/var/log/containers
+92K	/var/lib/ucf
+112K	/var/cache/fontconfig
+136K	/var/log/apt
+188K	/var/lib/pcp
+532K	/var/lib/systemd
+1008K	/var/cache/apparmor
+2.0M	/var/backups
+2.2M	/var/cache/man
+3.4M	/var/lib/ispell
+3.6M	/var/log/pods
+5.3M	/var/cache/debconf
+16M	/var/log/installer
+43M	/var/log/pcp
+48M	/var/lib/dpkg
+150M	/var/lib/apt
+345M	/var/cache/apt
+353M	/var/cache
+4.0G	/var/log/journal
+4.1G	/var/log
+9.1G	/var/lib/containerd
+27G	/var/lib/docker
+36G	/var/lib
+41G	/var
+
+(rc=0)
+
+== big_files ==
+631025470  /var/lib/containerd/io.containerd.content.v1.content/blobs/sha256/dc9db6ea5ff209c2608f5a4839f469b5152d1e0e00d71aa6877caf73dc60ade9
+ 706945176  /home/tim/CafeOps/infra/terraform/.terraform/providers/registry.terraform.io/hashicorp/aws/5.100.0/linux_amd64/terraform-provider-aws_v5.100.0_x5
+ 706945176  /home/tim/Zabbix-Docker/terraform/aws/.terraform/providers/registry.terraform.io/hashicorp/aws/5.100.0/linux_amd64/terraform-provider-aws_v5.100.0_x5
+
+(rc=0)
+
+== journal_usage ==
+Archived and active journals take up 3.9G in the file system.
+
+(rc=0)
+
+== log_sizes ==
+4.0K	/var/log/alternatives.log.3.gz
+4.0K	/var/log/alternatives.log.4.gz
+4.0K	/var/log/chrony
+4.0K	/var/log/dpkg.log.3.gz
+4.0K	/var/log/dpkg.log.4.gz
+4.0K	/var/log/fontconfig.log
+4.0K	/var/log/lastlog
+4.0K	/var/log/private
+4.0K	/var/log/sysstat
+4.0K	/var/log/vmware-network.1.log
+4.0K	/var/log/vmware-network.2.log
+4.0K	/var/log/vmware-network.3.log
+4.0K	/var/log/vmware-network.4.log
+4.0K	/var/log/vmware-network.5.log
+4.0K	/var/log/vmware-network.6.log
+4.0K	/var/log/vmware-network.7.log
+4.0K	/var/log/vmware-network.8.log
+4.0K	/var/log/vmware-network.log
+4.0K	/var/log/vmware-vmsvc-root.1.log
+4.0K	/var/log/vmware-vmsvc-root.2.log
+4.0K	/var/log/vmware-vmsvc-root.3.log
+4.0K	/var/log/vmware-vmsvc-root.log
+8.0K	/var/log/alternatives.log.1
+8.0K	/var/log/dpkg.log.2.gz
+8.0K	/var/log/runit
+8.0K	/var/log/wtmp.db.1
+16K	/var/log/vmware-vmtoolsd-root.log
+16K	/var/log/wtmp.db
+20K	/var/log/wacker-watch.log.1
+28K	/var/log/wtmp.1
+36K	/var/log/dpkg.log.5.gz
+40K	/var/log/dpkg.log
+44K	/var/log/wtmp
+68K	/var/log/containers
+136K	/var/log/apt
+184K	/var/log/dpkg.log.1
+3.6M	/var/log/pods
+16M	/var/log/installer
+43M	/var/log/pcp
+4.0G	/var/log/journal
+
+(rc=0)
+
+== pkg_cache ==
+253M	/var/cache/apt/archives
+
+(rc=0)
+
+== pkg_autoremove_dry ==
+Reading package lists...
+Building dependency tree...
+Reading state information...
+0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+
+(rc=0)
+
+== largest_pkgs ==
+12180	libc6-i386
+12542	libc6-dev
+12851	libipsec-mb2
+13144	util-linux-locales
+13226	libc6
+13457	libclang-common-19-dev
+14060	stress-ng
+14892	ieee-data
+15775	locales
+15986	libssl-dev
+16098	binutils-common
+16788	libx265-215
+17357	libgcc-14-dev
+17639	grub-common
+18457	coreutils
+19988	perl-modules-5.40
+20908	intel-microcode
+21641	linux-perf
+22065	libstdc++-14-dev
+22237	nmap-common
+23094	iso-codes
+25405	docker-ce-rootless-extras
+27142	libz3-4
+29315	libperl5.40
+29840	libruby3.3
+30133	python-babel-localedata
+31783	docker-compose-plugin
+34503	cpp-14-x86-64-linux-gnu
+34662	gh
+34787	shellcheck
+36931	g++-14-x86-64-linux-gnu
+37148	libclang1-19
+38417	vim-runtime
+41012	cmake
+41615	mesa-libgallium
+43606	clang-tools-19
+44603	docker-ce-cli
+47412	libclang-rt-19-dev
+49154	git
+61171	linux-headers-6.12.90+deb13.1-common
+61220	linux-headers-6.12.94+deb13-common
+61229	linux-headers-6.12.95+deb13-common
+68460	gcc-14-x86-64-linux-gnu
+69440	libclang-cpp19
+70773	docker-buildx-plugin
+73371	llvm-19
+91321	containerd.io
+94870	docker.io
+106592	docker-ce
+108115	linux-image-6.12.90+deb13.1-amd64
+108120	linux-image-6.12.90+deb13-amd64
+108167	linux-image-6.12.94+deb13-amd64
+108232	linux-image-6.12.95+deb13-amd64
+114357	terraform
+117055	golang-1.24-go
+118977	containerd
+126696	libllvm19
+135186	golang-1.24-src
+205546	ansible
+346727	llvm-19-dev
+
+(rc=0)
+
+== recent_pkgs ==
+2026-07-02 07:37:59 upgrade docker-compose-plugin:amd64 5.2.0-1~debian.13~trixie 5.3.0-1~debian.13~trixie
+2026-07-05 08:08:15 install bzip2-doc:all <none> 1.0.8-6
+2026-07-05 08:08:15 install libbrotli-dev:amd64 <none> 1.1.0-2+b7
+2026-07-05 08:08:16 install libbz2-dev:amd64 <none> 1.0.8-6
+2026-07-05 08:08:16 install libevent-2.1-7t64:amd64 <none> 2.1.12-stable-10+b1
+2026-07-05 08:08:16 install libexpat1-dev:amd64 <none> 2.7.1-2
+2026-07-05 08:08:16 install zlib1g-dev:amd64 <none> 1:1.3.dfsg+really1.3.1-1+b1
+2026-07-05 08:08:16 install libpng-dev:amd64 <none> 1.6.48-1+deb13u5
+2026-07-05 08:08:17 install libfreetype-dev:amd64 <none> 2.13.3+dfsg-1+deb13u1
+2026-07-05 08:08:17 install uuid-dev:amd64 <none> 2.41-5
+2026-07-05 08:08:17 install libfontconfig-dev:amd64 <none> 2.15.0-2.3
+2026-07-05 08:08:17 install libfontconfig1-dev:amd64 <none> 2.15.0-2.3
+2026-07-05 08:08:17 install libgpg-error-dev:amd64 <none> 1.51-4
+2026-07-05 08:08:17 install libgcrypt20-dev:amd64 <none> 1.11.0-7+deb13u1
+2026-07-05 08:08:18 install libgmpxx4ldbl:amd64 <none> 2:6.3.0+dfsg-3
+2026-07-05 08:08:18 install libgmp-dev:amd64 <none> 2:6.3.0+dfsg-3
+2026-07-05 08:08:18 install libunbound8:amd64 <none> 1.22.0-2+deb13u3
+2026-07-05 08:08:18 install libgnutls-dane0t64:amd64 <none> 3.8.9-3+deb13u4
+2026-07-05 08:08:18 install libgnutls-openssl27t64:amd64 <none> 3.8.9-3+deb13u4
+2026-07-05 08:08:18 install libidn2-dev:amd64 <none> 2.3.8-2
+2026-07-05 08:08:19 install libp11-kit-dev:amd64 <none> 0.25.5-3
+2026-07-05 08:08:19 install libtasn1-6-dev:amd64 <none> 4.20.0-2
+2026-07-05 08:08:19 install nettle-dev:amd64 <none> 3.10.1-1
+2026-07-05 08:08:19 install libgnutls28-dev:amd64 <none> 3.8.9-3+deb13u4
+2026-07-05 08:08:19 install liblzma-dev:amd64 <none> 5.8.1-1
+2026-07-05 08:08:20 install libnspr4:amd64 <none> 2:4.36-1
+2026-07-05 08:08:20 install libnspr4-dev:amd64 <none> 2:4.36-1
+2026-07-05 08:08:20 install libnss3:amd64 <none> 2:3.110-1+deb13u2
+2026-07-05 08:08:20 install libnss3-dev:amd64 <none> 2:3.110-1+deb13u2
+2026-07-05 08:08:20 install libpng-tools:amd64 <none> 1.6.48-1+deb13u5
+2026-07-05 08:08:20 install libreadline-dev:amd64 <none> 8.2-6
+2026-07-05 08:08:21 install libsqlite3-dev:amd64 <none> 3.46.1-7+deb13u1
+2026-07-05 08:08:21 install libtasn1-doc:all <none> 4.20.0-2
+2026-07-05 08:08:21 install libtcl8.6:amd64 <none> 8.6.16+dfsg-1
+2026-07-05 08:08:21 install libxft2:amd64 <none> 2.3.6-1+b4
+2026-07-05 08:08:22 install libxss1:amd64 <none> 1:1.2.3-1+b3
+2026-07-05 08:08:22 install libtk8.6:amd64 <none> 8.6.16-1
+2026-07-05 08:08:22 install xorg-sgml-doctools:all <none> 1:1.11-1.1
+2026-07-05 08:08:22 install x11proto-dev:all <none> 2024.1-1
+2026-07-05 08:08:22 install libxau-dev:amd64 <none> 1:1.0.11-1
+2026-07-05 08:08:23 install libxdmcp-dev:amd64 <none> 1:1.1.5-1
+2026-07-05 08:08:23 install xtrans-dev:all <none> 1.4.0-1
+2026-07-05 08:08:23 install libxcb1-dev:amd64 <none> 1.17.0-2+b1
+2026-07-05 08:08:23 install libx11-dev:amd64 <none> 2:1.8.12-1
+2026-07-05 08:08:23 install libxext-dev:amd64 <none> 2:1.3.4-1+b3
+2026-07-05 08:08:23 install libxrender-dev:amd64 <none> 1:0.9.12-1
+2026-07-05 08:08:24 install libxft-dev:amd64 <none> 2.3.6-1+b4
+2026-07-05 08:08:24 install libxmlsec1t64-gcrypt:amd64 <none> 1.2.41-1+b1
+2026-07-05 08:08:24 install libxmlsec1t64-gnutls:amd64 <none> 1.2.41-1+b1
+2026-07-05 08:08:24 install libxmlsec1t64-nss:amd64 <none> 1.2.41-1+b1
+2026-07-05 08:08:24 install libxslt1-dev:amd64 <none> 1.1.35-1.2+deb13u3
+2026-07-05 08:08:24 install libxmlsec1-dev:amd64 <none> 1.2.41-1+b1
+2026-07-05 08:08:24 install libxss-dev:amd64 <none> 1:1.2.3-1+b3
+2026-07-05 08:08:25 install tcl8.6:amd64 <none> 8.6.16+dfsg-1
+2026-07-05 08:08:25 install tcl:amd64 <none> 8.6.16
+2026-07-05 08:08:25 install tcl8.6-dev:amd64 <none> 8.6.16+dfsg-1
+2026-07-05 08:08:25 install tcl-dev:amd64 <none> 8.6.16
+2026-07-05 08:08:25 install tk8.6:amd64 <none> 8.6.16-1
+2026-07-05 08:08:25 install tk:amd64 <none> 8.6.16
+2026-07-05 08:08:25 install x11proto-core-dev:all <none> 2024.1-1
+2026-07-05 08:08:26 install tk8.6-dev:amd64 <none> 8.6.16-1
+2026-07-05 08:08:26 install tk-dev:amd64 <none> 8.6.16
+2026-07-05 18:06:34 install linux-image-6.12.95+deb13-amd64:amd64 <none> 6.12.95-1
+2026-07-05 18:06:38 install linux-headers-6.12.95+deb13-common:all <none> 6.12.95-1
+2026-07-05 18:06:44 install linux-kbuild-6.12.95+deb13:amd64 <none> 6.12.95-1
+2026-07-05 18:06:44 install linux-headers-6.12.95+deb13-amd64:amd64 <none> 6.12.95-1
+2026-07-05 18:06:46 upgrade linux-headers-amd64:amd64 6.12.94-1 6.12.95-1
+2026-07-05 18:06:46 upgrade linux-image-amd64:amd64 6.12.94-1 6.12.95-1
+2026-07-05 18:06:46 upgrade linux-libc-dev:all 6.12.94-1 6.12.95-1
+2026-07-05 18:06:48 upgrade linux-perf:amd64 6.12.94-1 6.12.95-1
+
+(rc=0)
+
+== running_services ==
+UNIT                     LOAD   ACTIVE SUB     DESCRIPTION
+  chrony.service           loaded active running chrony, an NTP client/server
+  containerd.service       loaded active running containerd container runtime
+  cron.service             loaded active running Regular background program processing daemon
+  dbus.service             loaded active running D-Bus System Message Bus
+  docker.service           loaded active running Docker Application Container Engine
+  getty@tty1.service       loaded active running Getty on tty1
+  ModemManager.service     loaded active running Modem Manager
+  NetworkManager.service   loaded active running Network Manager
+  open-vm-tools.service    loaded active running Service for virtual machines hosted on VMware
+  polkit.service           loaded active running Authorization Manager
+  ssh.service              loaded active running OpenBSD Secure Shell server
+  systemd-journald.service loaded active running Journal Service
+  systemd-logind.service   loaded active running User Login Management
+  systemd-udevd.service    loaded active running Rule-based Manager for Device Events and Files
+  user@1000.service        loaded active running User Manager for UID 1000
+  vgauth.service           loaded active running Authentication service for virtual machines hosted on VMware
+  wpa_supplicant.service   loaded active running WPA supplicant
+
+Legend: LOAD   → Reflects whether the unit definition was properly loaded.
+        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.
+        SUB    → The low-level unit activation state, values depend on unit type.
+
+17 loaded units listed.
+
+(rc=0)
+
+== docker/docker_ps ==
+NAMES       STATUS                      IMAGE
+dev-rocky   Exited (165) 15 hours ago   toolbox-rocky
+dev-kali    Exited (143) 15 hours ago   toolbox-kali
+
+(rc=0)
+
+== docker/docker_df ==
+Images space usage:
+
+REPOSITORY                      TAG         IMAGE ID       CREATED          SIZE      SHARED SIZE   UNIQUE SIZE   CONTAINERS
+toolbox-wireshark               latest      d81e750b9008   21 minutes ago   363MB     78.63MB       284.5MB       0
+toolbox-terraform               latest      27ca28d850eb   22 minutes ago   576MB     78.63MB       497.5MB       0
+toolbox-rust                    latest      b30604cd58ce   26 minutes ago   2.51GB    78.63MB       2.436GB       0
+toolbox-powershell              latest      ecee7bb1ceb4   28 minutes ago   908MB     0B            908.3MB       0
+toolbox-go                      latest      4749c780b0d0   33 minutes ago   858MB     0B            858.4MB       0
+toolbox-dotnet                  latest      f5d1c785ff28   35 minutes ago   1.16GB    883MB         277.2MB       0
+toolbox-aws                     latest      2b5a8ef75924   37 minutes ago   264MB     8.416MB       255.6MB       0
+toolbox-ansible                 latest      c43f6ebe8183   38 minutes ago   1.03GB    78.14MB       948.7MB       0
+toolbox-python                  latest      9f1b6c2efe36   15 hours ago     599MB     119.3MB       479.6MB       0
+toolbox-oci                     latest      ee3aa23501c5   15 hours ago     766MB     78.14MB       687.7MB       0
+toolbox-security                latest      4f56154cd391   16 hours ago     958MB     78.14MB       879.9MB       0
+toolbox-monitoring              latest      b9172cc00b96   16 hours ago     512MB     78.14MB       434.2MB       0
+toolbox-kubernetes              latest      39cc9ff2f392   16 hours ago     521MB     78.14MB       443MB         0
+toolbox-alpine                  latest      68fe67e45240   16 hours ago     346MB     8.29MB        337.6MB       0
+dev-toolbox-rocky             latest      54bc57ab7a17   16 hours ago     1.73GB    1.732GB       0B            0
+toolbox-rocky                   latest      bb983bf7af7c   16 hours ago     1.73GB    1.732GB       0B            1
+dev-toolbox-kali              latest      b8bc888f743d   16 hours ago     813MB     813MB         0B            0
+toolbox-kali                    latest      5cd672d4b965   16 hours ago     813MB     813MB         0B            1
+dev-toolbox-ubuntu            latest      ab6b72ce5249   16 hours ago     791MB     791MB         0B            0
+toolbox-ubuntu                  latest      066d19692821   16 hours ago     791MB     791MB         0B            0
+dev-toolbox-debian            latest      ecbcbc358461   16 hours ago     779MB     778.6MB       0B            0
+toolbox-debian                  latest      9e2398632126   16 hours ago     779MB     778.6MB       0B            0
+cytopia/ansible                 latest      9699f78e7533   35 hours ago     299MB     8.411MB       290.8MB       0
+amazon/aws-cli                  latest      3a5986481e57   3 days ago       450MB     0B            450.4MB       0
+public.ecr.aws/lambda/python    3.11        23708cfafc78   4 days ago       702MB     0B            701.8MB       0
+prom/prometheus                 latest      f725874ae0a3   5 days ago       250MB     0B            250.2MB       0
+localstack/localstack           latest      7276b627ae9f   5 days ago       1.21GB    0B            1.213GB       0
+rust                            latest      e0b053325bdc   5 days ago       1.65GB    0B            1.655GB       0
+grafana/alloy                   latest      c7c927898b26   6 days ago       543MB     0B            543.1MB       0
+lscr.io/linuxserver/wireshark   latest      a11a55e8441b   6 days ago       1.77GB    0B            1.769GB       0
+ghcr.io/getarcaneapp/arcane     latest      49a5ef969f8b   7 days ago       120MB     2.212MB       117.6MB       0
+mcr.microsoft.com/dotnet/sdk    10.0        4207e009b0b8   11 days ago      883MB     883MB         0B            0
+grafana/loki                    latest      83dfa527a638   11 days ago      156MB     2.212MB       154MB         0
+python                          3.14-slim   7da13cf8e04e   12 days ago      119MB     119.3MB       0B            0
+grafana/grafana                 latest      e76fd1761e3c   13 days ago      1.16GB    8.416MB       1.147GB       0
+ubuntu                          24.04       ef91e4b15da8   13 days ago      78.1MB    78.14MB       0B            0
+nginx                           alpine      ea51152ef8c4   13 days ago      62.2MB    8.411MB       53.81MB       0
+alpine                          3.22        b66e0ce64844   13 days ago      8.29MB    8.29MB        0B            0
+docker.gitea.com/gitea          1.26.4      028a5a345719   2 weeks ago      173MB     0B            172.9MB       0
+postgres                        16-alpine   e684c11a6c7c   2 weeks ago      294MB     8.416MB       285.8MB       0
+prom/node-exporter              latest      47509d7f7c15   2 months ago     25.8MB    0B            25.82MB       0
+golang                          1.25.5      3e08bd36a509   5 months ago     847MB     0B            847MB         0
+gcr.io/cadvisor/cadvisor        latest      a31688ab1366   6 months ago     75.1MB    0B            75.08MB       0
+hadolint/hadolint               latest      c56f1fc7c4ab   9 months ago     54.7MB    0B            54.73MB       0
+hashicorp/terraform             1.9         428cac597342   20 months ago    115MB     0B            115.1MB       0
+localstack/localstack           3.8         fdd514bd493f   21 months ago    1.26GB    0B            1.263GB       0
+mcr.microsoft.com/powershell    latest      0feac0f6bbe6   2 years ago      339MB     0B            339.2MB       0
+
+Containers space usage:
+
+CONTAINER ID   IMAGE           COMMAND               LOCAL VOLUMES   SIZE      CREATED        STATUS                      NAMES
+afdda2bd5523   toolbox-rocky   "tail -f /dev/null"   0               182kB     15 hours ago   Exited (165) 15 hours ago   dev-rocky
+a9401de9523d   toolbox-kali    "tail -f /dev/null"   0               5B        15 hours ago   Exited (143) 15 hours ago   dev-kali
+
+Local Volumes space usage:
+
+VOLUME NAME               LINKS     SIZE
+gitea-lab-gitea-data      0         77.52kB
+gitea-lab-postgres-data   0         72.45MB
+
+Build cache usage: 11.7GB
+
+CACHE ID        CACHE TYPE     SIZE      CREATED             LAST USED        USAGE     SHARED
+w16g8ef67cgp*   regular        0B        35 minutes ago                       0         false
+t4hhqohw3eka    regular        0B        11 days ago         11 days ago      1         true
+cto1831wls4q    regular        0B        11 days ago         11 days ago      1         true
+jliwdmkt5xcw    regular        0B        11 days ago         11 days ago      1         true
+1moylrtuz22u    regular        0B        11 days ago         11 days ago      1         true
+xi30s1czitho    regular        0B        11 days ago         11 days ago      1         true
+nvrjbf3ocw9c    regular        0B        11 days ago         11 days ago      1         true
+y2st6456qkfk    regular        0B        11 days ago         11 days ago      1         true
+l509qg7j82j7    regular        0B        2 weeks ago         10 days ago      2         true
+ihd327g814x2    regular        0B        16 hours ago        16 hours ago     1         true
+4tb4ogzcmzo4    regular        0B        16 hours ago        16 hours ago     1         true
+bw7kvw299g4i    regular        0B        16 hours ago        16 hours ago     1         true
+ro70av47vt8b    regular        0B        16 hours ago        16 hours ago     1         true
+68tm1ep9jqiz    regular        0B        16 hours ago        16 hours ago     1         true
+85l8gjxhu56u    regular        0B        16 hours ago        16 hours ago     1         true
+nlj43piu3gas    regular        477B      16 hours ago        16 hours ago     1         true
+ac649luzhp2t    regular        10.8MB    16 hours ago        16 hours ago     1         true
+ksatbw9gfgyv    regular        152MB     16 hours ago        16 hours ago     1         true
+o1ec5wscmbjt    regular        533MB     16 hours ago        16 hours ago     1         true
+a4nuwen236l3    regular        3.07MB    16 hours ago        16 hours ago     1         true
+tw9cbq1t5a0u    regular        1.45MB    16 hours ago        16 hours ago     1         true
+8wpkrugxetil    regular        1.45MB    16 hours ago        16 hours ago     1         true
+2wvnsqcn05mo    regular        10.8MB    16 hours ago        16 hours ago     1         true
+l4bcznry66kc    regular        523MB     16 hours ago        16 hours ago     1         true
+nd40d7yggzok    regular        477B      16 hours ago        16 hours ago     1         true
+f1ib3ng4uez1    regular        3.07MB    16 hours ago        16 hours ago     1         true
+i7hvda5zsgdt    regular        152MB     16 hours ago        16 hours ago     1         true
+r2688xrpqoxi    regular        0B        16 hours ago        16 hours ago     1         true
+yltcuyz6zuob    regular        0B        16 hours ago        16 hours ago     1         true
+n9fiq4gdnx5w    regular        0B        16 hours ago        16 hours ago     1         true
+1k4808qjdinb    regular        693MB     16 hours ago        16 hours ago     1         true
+s0cwczt44579    regular        0B        16 hours ago        16 hours ago     1         true
+scpye3h85ejk    regular        0B        16 hours ago        16 hours ago     1         true
+txtjm0focioq    regular        1.45MB    16 hours ago        16 hours ago     1         true
+l6qis8asxww5    regular        262B      16 hours ago        16 hours ago     1         true
+pm6l6eilgd3n    regular        0B        16 hours ago        16 hours ago     1         true
+r3ii1pxoncl8    regular        110MB     16 hours ago        16 hours ago     1         true
+z9xkjlqfscy7    regular        1.32GB    16 hours ago        16 hours ago     1         true
+vjte8zbukymw    regular        10.8MB    16 hours ago        16 hours ago     1         true
+tnupu896lw00    regular        0B        11 days ago         16 hours ago     2         true
+ao0shlz76rjx    regular        0B        16 hours ago        16 hours ago     1         true
+v5sm3hf6stni    regular        338MB     16 hours ago        16 hours ago     1         true
+7yjnqc032hsj    regular        325MB     16 hours ago        16 hours ago     1         true
+fd58f14fkuik    regular        58.8MB    16 hours ago        16 hours ago     1         true
+vks8ap7nzlsm    regular        59.6MB    16 hours ago        16 hours ago     1         true
+rrb8v7630hu9    regular        128MB     16 hours ago        16 hours ago     1         true
+xda6pkjc9ehx    regular        306MB     16 hours ago        16 hours ago     1         true
+etdsz59d6q2s    regular        538MB     16 hours ago        16 hours ago     1         true
+rlz6jquoaoib    regular        88.4MB    16 hours ago        16 hours ago     1         true
+iu78kocqp4qk    regular        85.3MB    16 hours ago        16 hours ago     1         true
+grltin2v995q    regular        168MB     16 hours ago        16 hours ago     1         true
+axqvyhzqxxjo    regular        11.8MB    15 hours ago        15 hours ago     1         true
+15i0rairtsom    regular        664MB     15 hours ago        15 hours ago     1         true
+kjfga71elknn    regular        0B        16 hours ago        15 hours ago     5         true
+wmgui2fiijrq    regular        11.8MB    15 hours ago        15 hours ago     1         true
+8urhxjhvcrnc    regular        0B        11 days ago         15 hours ago     3         true
+w0fj4ltpm4xc    regular        0B        15 hours ago        15 hours ago     1         true
+mwu8kgshk6rw    regular        0B        15 hours ago        15 hours ago     1         true
+mll5kymhfh8m    regular        0B        15 hours ago        15 hours ago     1         true
+83pqra56e1rz    regular        233B      15 hours ago        15 hours ago     1         true
+8c4gmg8nmv98    regular        0B        15 hours ago        15 hours ago     1         true
+omh0mpk4b30w    regular        167MB     15 hours ago        15 hours ago     1         true
+3sw780yc76x8    regular        13.3MB    39 minutes ago      38 minutes ago   1         true
+qzgnqw1fd5zb    regular        483MB     39 minutes ago      38 minutes ago   1         true
+tab499keacsg    regular        453MB     38 minutes ago      38 minutes ago   1         true
+g6kctbmbsne2    regular        14B       38 minutes ago      38 minutes ago   1         true
+ywi02rg4d0u6    regular        0B        38 minutes ago      37 minutes ago   1         true
+0g7z87svec4c    regular        256MB     37 minutes ago      37 minutes ago   1         true
+n6mkb7ssie2o    regular        0B        36 minutes ago      36 minutes ago   1         true
+ttz5sluynhg1    regular        0B        36 minutes ago      36 minutes ago   1         true
+oa5hdb1qfzjr    regular        0B        36 minutes ago      36 minutes ago   1         true
+ohuc8mx9dnqs    regular        0B        36 minutes ago      36 minutes ago   1         true
+tn4g5g229cyg    regular        0B        36 minutes ago      36 minutes ago   1         true
+27iwgozm2zhv    regular        0B        36 minutes ago      36 minutes ago   1         true
+dnm63swts6tr    regular        0B        36 minutes ago      36 minutes ago   1         true
+d3o813zedz7w    regular        0B        36 minutes ago      36 minutes ago   1         true
+lo81m73tzq9c    regular        277MB     35 minutes ago      35 minutes ago   1         true
+y7mdeunhlc6s    regular        0B        36 minutes ago      35 minutes ago   1         true
+v25mnilxczsg    regular        0B        33 minutes ago      33 minutes ago   1         true
+x4eufznp1dfy    regular        0B        33 minutes ago      33 minutes ago   1         true
+ojnxfqxuy29d    regular        0B        33 minutes ago      33 minutes ago   1         true
+s4w8h6tifvmo    regular        0B        33 minutes ago      33 minutes ago   1         true
+wtfhky19nrtk    regular        0B        33 minutes ago      33 minutes ago   1         true
+om86a8i5i1jv    regular        0B        33 minutes ago      33 minutes ago   1         true
+i8ea5qbilq1v    regular        51.2MB    33 minutes ago      33 minutes ago   1         true
+rdeiu3a88j7z    regular        0B        33 minutes ago      33 minutes ago   1         true
+z4raxcp7hwru    regular        0B        28 minutes ago      28 minutes ago   1         true
+tyvqmglt6v3t    regular        0B        28 minutes ago      28 minutes ago   1         true
+140ujsbve749    regular        0B        28 minutes ago      28 minutes ago   1         true
+4r89wz3t62gq    regular        0B        28 minutes ago      28 minutes ago   1         true
+jdnwr9fgu9tf    regular        0B        28 minutes ago      28 minutes ago   1         true
+ralh8hevrmyr    regular        0B        28 minutes ago      28 minutes ago   1         true
+vpxsr6475d6x    regular        0B        28 minutes ago      28 minutes ago   1         true
+i2255g9ba71k    regular        0B        28 minutes ago      28 minutes ago   1         true
+ir0rkjgx5iho    regular        0B        28 minutes ago      28 minutes ago   1         true
+lwhujx33uw7x    regular        0B        28 minutes ago      28 minutes ago   1         true
+4hrey6c44f28    regular        57.9MB    28 minutes ago      28 minutes ago   1         true
+p58fc1pis7di    regular        1.55GB    26 minutes ago      24 minutes ago   1         true
+13cxsk9e6phx    regular        22.1MB    26 minutes ago      24 minutes ago   1         true
+ma78nkl5vrgl    regular        845MB     27 minutes ago      24 minutes ago   1         true
+zz6oalqkhx0a    regular        0B        27 minutes ago      24 minutes ago   1         true
+o7v73ypdebhh    regular        18.4MB    26 minutes ago      24 minutes ago   1         true
+ozkos2pn2wlf    regular        105MB     24 minutes ago      24 minutes ago   1         false
+ejjovbqk2h5h    regular        140MB     22 minutes ago      22 minutes ago   1         true
+r3c4o9sy8kt3    regular        53.7MB    22 minutes ago      22 minutes ago   1         true
+oym7wff1qyh9    regular        113MB     22 minutes ago      22 minutes ago   1         true
+qbfkm9em6fg9    regular        49.7MB    22 minutes ago      22 minutes ago   1         true
+n5x4yiijqk0t    regular        109MB     22 minutes ago      22 minutes ago   1         true
+1w0cgdisd423    regular        32.4MB    22 minutes ago      22 minutes ago   1         true
+o7ffgwvhw0jg    regular        284MB     21 minutes ago      21 minutes ago   1         true
+dmmxv2uls36x    regular        252kB     21 minutes ago      21 minutes ago   1         true
+y2qnr2j5wjkt    regular        0B        16 hours ago        16 minutes ago   16        true
+0t8yuaeuija3    source.local   306B      About an hour ago   16 minutes ago   11        false
+pcb3arc7necx    source.local   0B        About an hour ago   16 minutes ago   11        false
+umo5zxnetaav    regular        0B        38 minutes ago      16 minutes ago   8         true
+baajbhxm4nsv    source.local   0B        40 minutes ago      16 minutes ago   8         false
+ljs9edzwjs43    source.local   1.2kB     40 minutes ago      16 minutes ago   8         false
+k78etmmqosl1    regular        0B        37 minutes ago      16 minutes ago   8         true
+wv3uvya3wsuz    source.local   172B      38 minutes ago      16 minutes ago   8         false
+kzi7nbtnrpop    source.local   0B        38 minutes ago      16 minutes ago   8         false
+pz6apn967go4    regular        0B        16 hours ago        16 minutes ago   17        true
+ap309ojspmtf    source.local   2.83kB    About an hour ago   16 minutes ago   11        false
+q08s58jh4ns8    source.local   0B        About an hour ago   16 minutes ago   11        false
+n4r30n0e290s    regular        0B        35 minutes ago      16 minutes ago   7         true
+h276vd5x195c    source.local   743B      37 minutes ago      16 minutes ago   8         false
+htklknh82pg9    source.local   0B        36 minutes ago      16 minutes ago   7         false
+t9gpbvbtipfw    source.local   0B        35 minutes ago      16 minutes ago   7         false
+rkw2ceelvthw    regular        0B        33 minutes ago      16 minutes ago   6         true
+jclxgaonrrr4    source.local   1.04kB    35 minutes ago      16 minutes ago   7         false
+t7ih8ew8oje2    regular        0B        16 hours ago        16 minutes ago   16        true
+keboi73boiyd    source.local   2.85kB    About an hour ago   16 minutes ago   9         false
+2lgjsiqaf3wd    source.local   0B        About an hour ago   16 minutes ago   9         false
+um9nklpeohmj    regular        0B        16 hours ago        16 minutes ago   13        true
+hm5llebwt3c6    source.local   0B        About an hour ago   16 minutes ago   9         false
+ne5e1kdkz72h    source.local   631B      About an hour ago   16 minutes ago   9         false
+l20u3v55s8ev    source.local   654B      About an hour ago   16 minutes ago   9         false
+5647wjr2ewmh    source.local   0B        About an hour ago   16 minutes ago   9         false
+iyzbotitpcao    regular        0B        16 hours ago        16 minutes ago   13        true
+vlh7zuphf7wo    source.local   1.21kB    33 minutes ago      16 minutes ago   6         false
+ijf8letf2j0l    source.local   0B        29 minutes ago      16 minutes ago   4         false
+359mpxoxy9cp    regular        0B        28 minutes ago      16 minutes ago   4         true
+9kv5vri9epu8    source.local   2.43kB    About an hour ago   16 minutes ago   7         false
+x7nm6tys3y05    regular        0B        16 hours ago        16 minutes ago   14        true
+jfjxw8a5z1te    source.local   0B        About an hour ago   16 minutes ago   7         false
+t27sfwwm06ln    source.local   0B        28 minutes ago      16 minutes ago   4         false
+xxkhfz70553c    regular        652B      26 minutes ago      16 minutes ago   4         true
+q67pyj5zei06    source.local   1.21kB    28 minutes ago      16 minutes ago   4         false
+aj8934meuk9l    regular        0B        16 hours ago        16 minutes ago   11        true
+uwq8jm2sy6rq    source.local   0B        About an hour ago   16 minutes ago   7         false
+ufbz3dim1s5m    source.local   670B      About an hour ago   16 minutes ago   7         false
+mujg1mwnbaz3    source.local   1.32kB    24 minutes ago      16 minutes ago   4         false
+w96cy5ud498p    source.local   0B        24 minutes ago      16 minutes ago   4         false
+1drh5qbk6f7x    regular        0B        22 minutes ago      16 minutes ago   3         true
+yswky6p7et8j    source.local   830B      22 minutes ago      16 minutes ago   3         false
+pzoorfmnslke    source.local   0B        22 minutes ago      16 minutes ago   3         false
+37jlsiihu15w    regular        0B        21 minutes ago      16 minutes ago   3         true
+6vxj63b47vgb    regular        0B        16 hours ago        2 minutes ago    14        true
+rqqla6efcidb    source.local   0B        About an hour ago   2 minutes ago    8         false
+4iloluob52aa    source.local   2.8kB     About an hour ago   2 minutes ago    8         false
+qpnajhh9qdhn    regular        313MB     15 hours ago        2 minutes ago    12        true
+qbbya3w9tqzl    source.local   699B      About an hour ago   2 minutes ago    8         false
+kcl2ghrand3g    source.local   0B        About an hour ago   2 minutes ago    8         false
+e44kall5ckcf    source.local   233B      About an hour ago   2 minutes ago    8         false
+1gciqc61tfig    regular        0B        15 hours ago        2 minutes ago    13        true
+ib11676q37wa    source.local   799B      About an hour ago   2 minutes ago    10        false
+s1vtpsbn6t1c    source.local   0B        About an hour ago   2 minutes ago    10        false
+
+(rc=0)
+
+== docker/docker_exited ==
+NAMES       STATUS                      IMAGE
+dev-rocky   Exited (165) 15 hours ago   toolbox-rocky
+dev-kali    Exited (143) 15 hours ago   toolbox-kali
+
+(rc=0)
+
+== docker/docker_dangling_images ==
+REPOSITORY   TAG       IMAGE ID   SIZE
+
+(rc=0)
+
+== docker/docker_dangling_vols ==
+DRIVER    VOLUME NAME
+local     gitea-lab-gitea-data
+local     gitea-lab-postgres-data
+
+(rc=0)
+
+== docker/docker_prune_candidate ==
+Images space usage:
+
+REPOSITORY                      TAG         IMAGE ID       CREATED          SIZE      SHARED SIZE   UNIQUE SIZE   CONTAINERS
+toolbox-wireshark               latest      d81e750b9008   21 minutes ago   363MB     78.63MB       284.5MB       0
+toolbox-terraform               latest      27ca28d850eb   22 minutes ago   576MB     78.63MB       497.5MB       0
+toolbox-rust                    latest      b30604cd58ce   26 minutes ago   2.51GB    78.63MB       2.436GB       0
+toolbox-powershell              latest      ecee7bb1ceb4   28 minutes ago   908MB     0B            908.3MB       0
+toolbox-go                      latest      4749c780b0d0   33 minutes ago   858MB     0B            858.4MB       0
+toolbox-dotnet                  latest      f5d1c785ff28   35 minutes ago   1.16GB    883MB         277.2MB       0
+toolbox-aws                     latest      2b5a8ef75924   37 minutes ago   264MB     8.416MB       255.6MB       0
+toolbox-ansible                 latest      c43f6ebe8183   38 minutes ago   1.03GB    78.14MB       948.7MB       0
+toolbox-python                  latest      9f1b6c2efe36   15 hours ago     599MB     119.3MB       479.6MB       0
+toolbox-oci                     latest      ee3aa23501c5   15 hours ago     766MB     78.14MB       687.7MB       0
+toolbox-security                latest      4f56154cd391   16 hours ago     958MB     78.14MB       879.9MB       0
+toolbox-monitoring              latest      b9172cc00b96   16 hours ago     512MB     78.14MB       434.2MB       0
+toolbox-kubernetes              latest      39cc9ff2f392   16 hours ago     521MB     78.14MB       443MB         0
+toolbox-alpine                  latest      68fe67e45240   16 hours ago     346MB     8.29MB        337.6MB       0
+toolbox-rocky                   latest      bb983bf7af7c   16 hours ago     1.73GB    1.732GB       0B            1
+dev-toolbox-rocky             latest      54bc57ab7a17   16 hours ago     1.73GB    1.732GB       0B            0
+toolbox-kali                    latest      5cd672d4b965   16 hours ago     813MB     813MB         0B            1
+dev-toolbox-kali              latest      b8bc888f743d   16 hours ago     813MB     813MB         0B            0
+toolbox-ubuntu                  latest      066d19692821   16 hours ago     791MB     791MB         0B            0
+dev-toolbox-ubuntu            latest      ab6b72ce5249   16 hours ago     791MB     791MB         0B            0
+dev-toolbox-debian            latest      ecbcbc358461   16 hours ago     779MB     778.6MB       0B            0
+toolbox-debian                  latest      9e2398632126   16 hours ago     779MB     778.6MB       0B            0
+cytopia/ansible                 latest      9699f78e7533   35 hours ago     299MB     8.411MB       290.8MB       0
+amazon/aws-cli                  latest      3a5986481e57   3 days ago       450MB     0B            450.4MB       0
+public.ecr.aws/lambda/python    3.11        23708cfafc78   4 days ago       702MB     0B            701.8MB       0
+prom/prometheus                 latest      f725874ae0a3   5 days ago       250MB     0B            250.2MB       0
+localstack/localstack           latest      7276b627ae9f   5 days ago       1.21GB    0B            1.213GB       0
+rust                            latest      e0b053325bdc   5 days ago       1.65GB    0B            1.655GB       0
+grafana/alloy                   latest      c7c927898b26   6 days ago       543MB     0B            543.1MB       0
+lscr.io/linuxserver/wireshark   latest      a11a55e8441b   6 days ago       1.77GB    0B            1.769GB       0
+ghcr.io/getarcaneapp/arcane     latest      49a5ef969f8b   7 days ago       120MB     2.212MB       117.6MB       0
+mcr.microsoft.com/dotnet/sdk    10.0        4207e009b0b8   11 days ago      883MB     883MB         0B            0
+grafana/loki                    latest      83dfa527a638   11 days ago      156MB     2.212MB       154MB         0
+python                          3.14-slim   7da13cf8e04e   12 days ago      119MB     119.3MB       0B            0
+grafana/grafana                 latest      e76fd1761e3c   13 days ago      1.16GB    8.416MB       1.147GB       0
+ubuntu                          24.04       ef91e4b15da8   13 days ago      78.1MB    78.14MB       0B            0
+nginx                           alpine      ea51152ef8c4   13 days ago      62.2MB    8.411MB       53.81MB       0
+alpine                          3.22        b66e0ce64844   13 days ago      8.29MB    8.29MB        0B            0
+docker.gitea.com/gitea          1.26.4      028a5a345719   2 weeks ago      173MB     0B            172.9MB       0
+postgres                        16-alpine   e684c11a6c7c   2 weeks ago      294MB     8.416MB       285.8MB       0
+prom/node-exporter              latest      47509d7f7c15   2 months ago     25.8MB    0B            25.82MB       0
+golang                          1.25.5      3e08bd36a509   5 months ago     847MB     0B            847MB         0
+gcr.io/cadvisor/cadvisor        latest      a31688ab1366   6 months ago     75.1MB    0B            75.08MB       0
+hadolint/hadolint               latest      c56f1fc7c4ab   9 months ago     54.7MB    0B            54.73MB       0
+hashicorp/terraform             1.9         428cac597342   20 months ago    115MB     0B            115.1MB       0
+localstack/localstack           3.8         fdd514bd493f   21 months ago    1.26GB    0B            1.263GB       0
+mcr.microsoft.com/powershell    latest      0feac0f6bbe6   2 years ago      339MB     0B            339.2MB       0
+
+Containers space usage:
+
+CONTAINER ID   IMAGE           COMMAND               LOCAL VOLUMES   SIZE      CREATED        STATUS                      NAMES
+afdda2bd5523   toolbox-rocky   "tail -f /dev/null"   0               182kB     15 hours ago   Exited (165) 15 hours ago   dev-rocky
+a9401de9523d   toolbox-kali    "tail -f /dev/null"   0               5B        15 hours ago   Exited (143) 15 hours ago   dev-kali
+
+Local Volumes space usage:
+
+VOLUME NAME               LINKS     SIZE
+gitea-lab-gitea-data      0         77.52kB
+gitea-lab-postgres-data   0         72.45MB
+
+Build cache usage: 11.7GB
+
+CACHE ID        CACHE TYPE     SIZE      CREATED             LAST USED        USAGE     SHARED
+w16g8ef67cgp*   regular        0B        35 minutes ago                       0         false
+t4hhqohw3eka    regular        0B        11 days ago         11 days ago      1         true
+cto1831wls4q    regular        0B        11 days ago         11 days ago      1         true
+jliwdmkt5xcw    regular        0B        11 days ago         11 days ago      1         true
+1moylrtuz22u    regular        0B        11 days ago         11 days ago      1         true
+xi30s1czitho    regular        0B        11 days ago         11 days ago      1         true
+nvrjbf3ocw9c    regular        0B        11 days ago         11 days ago      1         true
+y2st6456qkfk    regular        0B        11 days ago         11 days ago      1         true
+l509qg7j82j7    regular        0B        2 weeks ago         10 days ago      2         true
+ihd327g814x2    regular        0B        16 hours ago        16 hours ago     1         true
+4tb4ogzcmzo4    regular        0B        16 hours ago        16 hours ago     1         true
+bw7kvw299g4i    regular        0B        16 hours ago        16 hours ago     1         true
+ro70av47vt8b    regular        0B        16 hours ago        16 hours ago     1         true
+68tm1ep9jqiz    regular        0B        16 hours ago        16 hours ago     1         true
+85l8gjxhu56u    regular        0B        16 hours ago        16 hours ago     1         true
+nlj43piu3gas    regular        477B      16 hours ago        16 hours ago     1         true
+ac649luzhp2t    regular        10.8MB    16 hours ago        16 hours ago     1         true
+ksatbw9gfgyv    regular        152MB     16 hours ago        16 hours ago     1         true
+o1ec5wscmbjt    regular        533MB     16 hours ago        16 hours ago     1         true
+a4nuwen236l3    regular        3.07MB    16 hours ago        16 hours ago     1         true
+tw9cbq1t5a0u    regular        1.45MB    16 hours ago        16 hours ago     1         true
+8wpkrugxetil    regular        1.45MB    16 hours ago        16 hours ago     1         true
+2wvnsqcn05mo    regular        10.8MB    16 hours ago        16 hours ago     1         true
+l4bcznry66kc    regular        523MB     16 hours ago        16 hours ago     1         true
+nd40d7yggzok    regular        477B      16 hours ago        16 hours ago     1         true
+f1ib3ng4uez1    regular        3.07MB    16 hours ago        16 hours ago     1         true
+i7hvda5zsgdt    regular        152MB     16 hours ago        16 hours ago     1         true
+r2688xrpqoxi    regular        0B        16 hours ago        16 hours ago     1         true
+yltcuyz6zuob    regular        0B        16 hours ago        16 hours ago     1         true
+n9fiq4gdnx5w    regular        0B        16 hours ago        16 hours ago     1         true
+1k4808qjdinb    regular        693MB     16 hours ago        16 hours ago     1         true
+s0cwczt44579    regular        0B        16 hours ago        16 hours ago     1         true
+scpye3h85ejk    regular        0B        16 hours ago        16 hours ago     1         true
+txtjm0focioq    regular        1.45MB    16 hours ago        16 hours ago     1         true
+l6qis8asxww5    regular        262B      16 hours ago        16 hours ago     1         true
+pm6l6eilgd3n    regular        0B        16 hours ago        16 hours ago     1         true
+r3ii1pxoncl8    regular        110MB     16 hours ago        16 hours ago     1         true
+z9xkjlqfscy7    regular        1.32GB    16 hours ago        16 hours ago     1         true
+vjte8zbukymw    regular        10.8MB    16 hours ago        16 hours ago     1         true
+tnupu896lw00    regular        0B        11 days ago         16 hours ago     2         true
+ao0shlz76rjx    regular        0B        16 hours ago        16 hours ago     1         true
+v5sm3hf6stni    regular        338MB     16 hours ago        16 hours ago     1         true
+7yjnqc032hsj    regular        325MB     16 hours ago        16 hours ago     1         true
+fd58f14fkuik    regular        58.8MB    16 hours ago        16 hours ago     1         true
+vks8ap7nzlsm    regular        59.6MB    16 hours ago        16 hours ago     1         true
+rrb8v7630hu9    regular        128MB     16 hours ago        16 hours ago     1         true
+xda6pkjc9ehx    regular        306MB     16 hours ago        16 hours ago     1         true
+etdsz59d6q2s    regular        538MB     16 hours ago        16 hours ago     1         true
+rlz6jquoaoib    regular        88.4MB    16 hours ago        16 hours ago     1         true
+iu78kocqp4qk    regular        85.3MB    16 hours ago        16 hours ago     1         true
+grltin2v995q    regular        168MB     16 hours ago        16 hours ago     1         true
+axqvyhzqxxjo    regular        11.8MB    15 hours ago        15 hours ago     1         true
+15i0rairtsom    regular        664MB     15 hours ago        15 hours ago     1         true
+kjfga71elknn    regular        0B        16 hours ago        15 hours ago     5         true
+wmgui2fiijrq    regular        11.8MB    15 hours ago        15 hours ago     1         true
+8urhxjhvcrnc    regular        0B        11 days ago         15 hours ago     3         true
+w0fj4ltpm4xc    regular        0B        15 hours ago        15 hours ago     1         true
+mwu8kgshk6rw    regular        0B        15 hours ago        15 hours ago     1         true
+mll5kymhfh8m    regular        0B        15 hours ago        15 hours ago     1         true
+83pqra56e1rz    regular        233B      15 hours ago        15 hours ago     1         true
+8c4gmg8nmv98    regular        0B        15 hours ago        15 hours ago     1         true
+omh0mpk4b30w    regular        167MB     15 hours ago        15 hours ago     1         true
+3sw780yc76x8    regular        13.3MB    39 minutes ago      38 minutes ago   1         true
+qzgnqw1fd5zb    regular        483MB     39 minutes ago      38 minutes ago   1         true
+tab499keacsg    regular        453MB     38 minutes ago      38 minutes ago   1         true
+g6kctbmbsne2    regular        14B       38 minutes ago      38 minutes ago   1         true
+ywi02rg4d0u6    regular        0B        38 minutes ago      37 minutes ago   1         true
+0g7z87svec4c    regular        256MB     37 minutes ago      37 minutes ago   1         true
+n6mkb7ssie2o    regular        0B        36 minutes ago      36 minutes ago   1         true
+ttz5sluynhg1    regular        0B        36 minutes ago      36 minutes ago   1         true
+oa5hdb1qfzjr    regular        0B        36 minutes ago      36 minutes ago   1         true
+ohuc8mx9dnqs    regular        0B        36 minutes ago      36 minutes ago   1         true
+tn4g5g229cyg    regular        0B        36 minutes ago      36 minutes ago   1         true
+27iwgozm2zhv    regular        0B        36 minutes ago      36 minutes ago   1         true
+dnm63swts6tr    regular        0B        36 minutes ago      36 minutes ago   1         true
+d3o813zedz7w    regular        0B        36 minutes ago      36 minutes ago   1         true
+lo81m73tzq9c    regular        277MB     35 minutes ago      35 minutes ago   1         true
+y7mdeunhlc6s    regular        0B        36 minutes ago      35 minutes ago   1         true
+v25mnilxczsg    regular        0B        33 minutes ago      33 minutes ago   1         true
+x4eufznp1dfy    regular        0B        33 minutes ago      33 minutes ago   1         true
+ojnxfqxuy29d    regular        0B        33 minutes ago      33 minutes ago   1         true
+s4w8h6tifvmo    regular        0B        33 minutes ago      33 minutes ago   1         true
+wtfhky19nrtk    regular        0B        33 minutes ago      33 minutes ago   1         true
+om86a8i5i1jv    regular        0B        33 minutes ago      33 minutes ago   1         true
+i8ea5qbilq1v    regular        51.2MB    33 minutes ago      33 minutes ago   1         true
+rdeiu3a88j7z    regular        0B        33 minutes ago      33 minutes ago   1         true
+z4raxcp7hwru    regular        0B        28 minutes ago      28 minutes ago   1         true
+tyvqmglt6v3t    regular        0B        28 minutes ago      28 minutes ago   1         true
+140ujsbve749    regular        0B        28 minutes ago      28 minutes ago   1         true
+4r89wz3t62gq    regular        0B        28 minutes ago      28 minutes ago   1         true
+jdnwr9fgu9tf    regular        0B        28 minutes ago      28 minutes ago   1         true
+ralh8hevrmyr    regular        0B        28 minutes ago      28 minutes ago   1         true
+vpxsr6475d6x    regular        0B        28 minutes ago      28 minutes ago   1         true
+i2255g9ba71k    regular        0B        28 minutes ago      28 minutes ago   1         true
+ir0rkjgx5iho    regular        0B        28 minutes ago      28 minutes ago   1         true
+lwhujx33uw7x    regular        0B        28 minutes ago      28 minutes ago   1         true
+4hrey6c44f28    regular        57.9MB    28 minutes ago      28 minutes ago   1         true
+p58fc1pis7di    regular        1.55GB    26 minutes ago      24 minutes ago   1         true
+13cxsk9e6phx    regular        22.1MB    26 minutes ago      24 minutes ago   1         true
+ma78nkl5vrgl    regular        845MB     27 minutes ago      24 minutes ago   1         true
+zz6oalqkhx0a    regular        0B        27 minutes ago      24 minutes ago   1         true
+o7v73ypdebhh    regular        18.4MB    26 minutes ago      24 minutes ago   1         true
+ozkos2pn2wlf    regular        105MB     24 minutes ago      24 minutes ago   1         false
+ejjovbqk2h5h    regular        140MB     22 minutes ago      22 minutes ago   1         true
+r3c4o9sy8kt3    regular        53.7MB    22 minutes ago      22 minutes ago   1         true
+oym7wff1qyh9    regular        113MB     22 minutes ago      22 minutes ago   1         true
+qbfkm9em6fg9    regular        49.7MB    22 minutes ago      22 minutes ago   1         true
+n5x4yiijqk0t    regular        109MB     22 minutes ago      22 minutes ago   1         true
+1w0cgdisd423    regular        32.4MB    22 minutes ago      22 minutes ago   1         true
+o7ffgwvhw0jg    regular        284MB     21 minutes ago      21 minutes ago   1         true
+dmmxv2uls36x    regular        252kB     21 minutes ago      21 minutes ago   1         true
+y2qnr2j5wjkt    regular        0B        16 hours ago        16 minutes ago   16        true
+0t8yuaeuija3    source.local   306B      About an hour ago   16 minutes ago   11        false
+pcb3arc7necx    source.local   0B        About an hour ago   16 minutes ago   11        false
+umo5zxnetaav    regular        0B        38 minutes ago      16 minutes ago   8         true
+baajbhxm4nsv    source.local   0B        40 minutes ago      16 minutes ago   8         false
+ljs9edzwjs43    source.local   1.2kB     40 minutes ago      16 minutes ago   8         false
+k78etmmqosl1    regular        0B        37 minutes ago      16 minutes ago   8         true
+wv3uvya3wsuz    source.local   172B      38 minutes ago      16 minutes ago   8         false
+kzi7nbtnrpop    source.local   0B        38 minutes ago      16 minutes ago   8         false
+pz6apn967go4    regular        0B        16 hours ago        16 minutes ago   17        true
+ap309ojspmtf    source.local   2.83kB    About an hour ago   16 minutes ago   11        false
+q08s58jh4ns8    source.local   0B        About an hour ago   16 minutes ago   11        false
+n4r30n0e290s    regular        0B        35 minutes ago      16 minutes ago   7         true
+h276vd5x195c    source.local   743B      37 minutes ago      16 minutes ago   8         false
+htklknh82pg9    source.local   0B        36 minutes ago      16 minutes ago   7         false
+t9gpbvbtipfw    source.local   0B        35 minutes ago      16 minutes ago   7         false
+rkw2ceelvthw    regular        0B        33 minutes ago      16 minutes ago   6         true
+jclxgaonrrr4    source.local   1.04kB    35 minutes ago      16 minutes ago   7         false
+t7ih8ew8oje2    regular        0B        16 hours ago        16 minutes ago   16        true
+keboi73boiyd    source.local   2.85kB    About an hour ago   16 minutes ago   9         false
+2lgjsiqaf3wd    source.local   0B        About an hour ago   16 minutes ago   9         false
+um9nklpeohmj    regular        0B        16 hours ago        16 minutes ago   13        true
+hm5llebwt3c6    source.local   0B        About an hour ago   16 minutes ago   9         false
+ne5e1kdkz72h    source.local   631B      About an hour ago   16 minutes ago   9         false
+l20u3v55s8ev    source.local   654B      About an hour ago   16 minutes ago   9         false
+5647wjr2ewmh    source.local   0B        About an hour ago   16 minutes ago   9         false
+iyzbotitpcao    regular        0B        16 hours ago        16 minutes ago   13        true
+vlh7zuphf7wo    source.local   1.21kB    33 minutes ago      16 minutes ago   6         false
+ijf8letf2j0l    source.local   0B        29 minutes ago      16 minutes ago   4         false
+359mpxoxy9cp    regular        0B        28 minutes ago      16 minutes ago   4         true
+9kv5vri9epu8    source.local   2.43kB    About an hour ago   16 minutes ago   7         false
+x7nm6tys3y05    regular        0B        16 hours ago        16 minutes ago   14        true
+jfjxw8a5z1te    source.local   0B        About an hour ago   16 minutes ago   7         false
+t27sfwwm06ln    source.local   0B        28 minutes ago      16 minutes ago   4         false
+xxkhfz70553c    regular        652B      26 minutes ago      16 minutes ago   4         true
+q67pyj5zei06    source.local   1.21kB    28 minutes ago      16 minutes ago   4         false
+aj8934meuk9l    regular        0B        16 hours ago        16 minutes ago   11        true
+uwq8jm2sy6rq    source.local   0B        About an hour ago   16 minutes ago   7         false
+ufbz3dim1s5m    source.local   670B      About an hour ago   16 minutes ago   7         false
+mujg1mwnbaz3    source.local   1.32kB    24 minutes ago      16 minutes ago   4         false
+w96cy5ud498p    source.local   0B        24 minutes ago      16 minutes ago   4         false
+1drh5qbk6f7x    regular        0B        22 minutes ago      16 minutes ago   3         true
+yswky6p7et8j    source.local   830B      22 minutes ago      16 minutes ago   3         false
+pzoorfmnslke    source.local   0B        22 minutes ago      16 minutes ago   3         false
+37jlsiihu15w    regular        0B        21 minutes ago      16 minutes ago   3         true
+6vxj63b47vgb    regular        0B        16 hours ago        2 minutes ago    14        true
+rqqla6efcidb    source.local   0B        About an hour ago   2 minutes ago    8         false
+4iloluob52aa    source.local   2.8kB     About an hour ago   2 minutes ago    8         false
+qpnajhh9qdhn    regular        313MB     15 hours ago        2 minutes ago    12        true
+qbbya3w9tqzl    source.local   699B      About an hour ago   2 minutes ago    8         false
+kcl2ghrand3g    source.local   0B        About an hour ago   2 minutes ago    8         false
+e44kall5ckcf    source.local   233B      About an hour ago   2 minutes ago    8         false
+1gciqc61tfig    regular        0B        15 hours ago        2 minutes ago    13        true
+ib11676q37wa    source.local   799B      About an hour ago   2 minutes ago    10        false
+s1vtpsbn6t1c    source.local   0B        About an hour ago   2 minutes ago    10        false
+
+(rc=0)
+
+== docker/health_summary ==
+build_cache=11.7GB
+exited_containers=2
+
+Warnings:
+  - Large Docker build cache detected: 11.7GB

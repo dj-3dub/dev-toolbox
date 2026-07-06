@@ -2,7 +2,7 @@
   "name": "DevOps Toolbox",
   "dockerFile": "Dockerfile",
   "context": "..",
-  "workspaceFolder": "/workspaces/dev-container",
+  "workspaceFolder": "/workspaces/dev-toolbox",
   "remoteUser": "vscode",
 
   "mounts": [
