@@ -1,234 +1,481 @@
-# 🛠️ Dev Toolbox 2026 : Containerized Platform for Diagnostics, Automation & Recovery
+<p align="center">
+  <img src="assets/banner.png" alt="Dev Toolbox Banner" width="100%">
+</p>
+---
 
-## 🚀 Overview
+# 🚀 Overview
 
-Dev Toolbox is a **containerized engineering platform** designed to provide fast, consistent access to diagnostic, development, and operational tooling across Linux environments.
+Dev Toolbox is a **containerized Platform Engineering workstation** that provides fast, reproducible environments for infrastructure engineering.
 
-It enables engineers to:
-- rapidly spin up reproducible environments  
-- standardize troubleshooting workflows  
-- reduce manual setup and configuration drift  
-- respond to incidents with minimal friction  
+Rather than installing dozens of tools directly on a workstation, Dev Toolbox provides purpose-built containers that can be launched in seconds for specific operational tasks.
 
-The platform is built around an **“EMT-style” operational model**:
+The platform is designed for:
 
-> Tools are not installed during an incident — they are already deployed, standardized, and ready to use.
+* Platform Engineers
+* Systems Engineers
+* Site Reliability Engineers (SRE)
+* DevOps Engineers
+* Cloud Engineers
+* Infrastructure Engineers
+* Homelab enthusiasts
+
+Every toolbox is isolated, disposable, version-controlled, and reproducible.
 
 ---
 
-## 🎯 Problem
+# 🎯 Vision
 
-In many environments:
+Infrastructure problems should never begin with:
 
-- Tooling is inconsistent across systems  
-- Engineers lose time installing dependencies  
-- Troubleshooting workflows are ad hoc  
-- Diagnosing issues requires excessive setup  
-- Context switching slows down incident response  
+> *"Give me five minutes while I install the tools."*
 
-This introduces unnecessary **toil**, increases mean-time-to-resolution, and creates operational risk.
+Instead, every engineering environment should already exist, fully configured and immediately available.
 
----
+**Tools are not installed during an incident—they are already deployed, standardized, and ready to use.**
 
-## 💡 Solution
+This philosophy reduces:
 
-Dev Toolbox provides a **self-contained, container-based platform** that:
+* setup time
+* configuration drift
+* operational toil
+* troubleshooting friction
 
-- Delivers pre-configured environments for common engineering tasks  
-- Standardizes access through a unified control interface (Makefile)  
-- Enables reproducible workflows across systems  
-- Integrates diagnostics, observability, and triage tooling  
-- Reduces setup time from minutes → seconds  
-
-The result is a **portable, repeatable, and operationally-ready platform** for engineering and incident response.
+while improving consistency across every engineering workflow.
 
 ---
 
-## 🚀 Quick Start
+# 🚑 The Problem
 
-Start core development and troubleshooting environments:
+Engineering teams commonly encounter:
 
+* inconsistent tooling
+* dependency conflicts
+* manual workstation setup
+* undocumented troubleshooting processes
+* excessive context switching
+* configuration drift
+
+Every minute spent preparing an environment is a minute not spent solving the problem.
+
+---
+
+# 💡 The Solution
+
+Dev Toolbox provides a collection of specialized engineering environments that launch instantly through a single interface.
+
+Instead of one giant "Swiss Army Knife" container, every toolbox is focused on a specific operational domain.
+
+Examples include:
+
+* Platform Engineering
+* Infrastructure Automation
+* Kubernetes Operations
+* Security Analysis
+* Network Diagnostics
+* Observability
+* Cloud Automation
+* Infrastructure as Code
+
+All environments are managed through a unified Makefile that acts as the control plane for the platform.
+
+---
+
+# 🧰 Available Toolboxes
+
+| Toolbox     | Purpose                                         |
+| ----------- | ----------------------------------------------- |
+| Ubuntu      | Daily platform engineering environment          |
+| Debian      | Stable Linux infrastructure environment         |
+| Rocky Linux | Enterprise Linux / RHEL-compatible workflows    |
+| Kali Linux  | Network diagnostics and security investigations |
+| Alpine      | Lightweight container debugging                 |
+| Python      | Infrastructure automation and cloud scripting   |
+| Go          | Go development and automation                   |
+| .NET        | .NET development environment                    |
+| PowerShell  | Cross-platform PowerShell automation            |
+| Terraform   | Infrastructure as Code                          |
+| Kubernetes  | Cluster administration and GitOps tooling       |
+| Monitoring  | Prometheus, Grafana and observability utilities |
+| Security    | Trivy, Syft, Grype and SBOM generation          |
+| OCI         | ORAS, Crane, Skopeo, Podman and Buildah         |
+| AWS         | Cloud automation tooling                        |
+| Ansible     | Configuration management and orchestration      |
+
+---
+
+# 🚀 Quick Start
+
+Verify your environment:
+
+```bash
+make preflight
 ```
-make up-dev
+
+Build every toolbox:
+
+```bash
+make build
 ```
 
-Start monitoring stack:
+Display all available commands:
 
-```
-make up-mon
+```bash
+make help
 ```
 
-Start full platform:
+Launch the Ubuntu engineering toolbox:
 
+```bash
+make ubuntu
 ```
-make up-all
+
+Launch the Python automation toolbox:
+
+```bash
+make python
+```
+
+Launch the Kubernetes toolbox:
+
+```bash
+make kubernetes
 ```
 
 ---
 
-## 🧰 Core Troubleshooting Environments
+# 🐚 Toolbox Commands
 
-| Container | Role |
-|----------|------|
-| Debian   | Primary infrastructure & network triage |
-| Ubuntu   | Platform engineering / SRE workspace |
-| Kali     | Security, authentication, and protocol diagnostics |
-| Rocky    | RHEL-based diagnostics, RPM/DNF workflows, and enterprise Linux tooling |
+## Interactive Toolboxes
+
+```bash
+make ubuntu
+make debian
+make rocky
+make kali
+make alpine
+make python
+make kubernetes
+make monitoring-shell
+make security
+make oci
+```
 
 ---
 
-### 🐚 Shell Access
+## Persistent Toolboxes
 
-```
-make debian-shell
-make ubuntu-shell
+```bash
+make python-up
+make python-shell
+
+make kali-up
 make kali-shell
+
+make rocky-up
 make rocky-shell
 ```
 
 ---
 
-## 💻 Development Runtime Environments
+# ☁️ Infrastructure Automation
 
-Pre-built, containerized runtimes for:
+The Python toolbox includes a modern automation stack for infrastructure engineering.
 
-- Python  
-- Go  
-- Rust  
-- .NET  
-- PowerShell  
-- Terraform  
-- Ansible  
-- VS Code Server  
+Core libraries include:
 
-These environments are:
-- isolated  
-- reproducible  
-- consistent across hosts  
+* boto3
+* botocore
+* awscli-local
+* requests
+* httpx
+* kubernetes
+* pandas
+* paramiko
+* PyYAML
+* jsonschema
+* python-dotenv
+* rich
+* click
 
----
+This environment is intended for:
 
-## 📊 Monitoring & Observability Stack
-
-| Component     | Purpose |
-|--------------|--------|
-| Prometheus   | Metrics collection |
-| Grafana      | Visualization |
-| Node Exporter| Host-level metrics |
-| cAdvisor     | Container metrics |
-
-Access:
-
-- Grafana → http://localhost:3000  
-- Prometheus → http://localhost:9091  
+* AWS automation
+* LocalStack development
+* Infrastructure scripting
+* Kubernetes automation
+* SSH automation
+* API integration
 
 ---
 
-## 🚑 Automated Incident Triage
+# ☸️ Kubernetes Operations
 
-Run structured troubleshooting workflows:
+The Kubernetes toolbox provides a dedicated environment for cluster administration.
+
+Typical workflows include:
+
+* kubectl
+* Helm
+* cluster troubleshooting
+* GitOps
+* manifest validation
+* deployment verification
+
+---
+
+# 📊 Monitoring & Observability
+
+Built-in monitoring tooling supports:
+
+* Prometheus
+* Grafana
+* Loki
+* Alloy
+* Node Exporter
+* cAdvisor
+
+The repository also contains complete monitoring configuration under:
 
 ```
-make triage TARGET=service.internal
-make triage TARGET=service.internal PORT=8443
+monitoring/
 ```
 
-### 🔍 Diagnostic Layers
+---
 
-1. DNS validation  
-2. Routing verification  
-3. TCP connectivity  
-4. TLS inspection  
-5. Path quality  
-6. HTTP response  
+# 🛡️ Security
+
+The Security toolbox provides:
+
+* Trivy
+* Syft
+* Grype
+
+Typical workflows include:
+
+* vulnerability scanning
+* SBOM generation
+* image analysis
+* dependency inspection
 
 ---
 
-### 🧠 Failure Domain Identification
+# 📦 OCI & Container Operations
 
-| Symptom   | Likely Cause |
-|----------|-------------|
-| DNS fails | Resolver / split horizon |
-| TCP fails | Firewall / network ACL |
-| TLS fails | Certificate / SNI |
-| HTTP fails | Application layer |
-| Latency | Routing / path issues |
+The OCI toolbox includes:
 
-**Goal:** Reduce mean-time-to-isolation (MTTI) and accelerate root cause identification.
+* ORAS
+* Crane
+* Podman
+* Buildah
+* Skopeo
 
----
-
-## 🧩 Platform Operating Model
-
-Dev Toolbox is designed around **role-based troubleshooting flows**:
-
-| Container | Role |
-|----------|------|
-| Debian   | Infrastructure engineer |
-| Kali     | Security escalation |
-| Ubuntu   | Platform engineer |
-| Rocky    | RHEL diagnostics |
+This environment focuses on modern container registry operations beyond Docker.
 
 ---
 
-### 🔄 Workflow
+# 🚑 Incident Response
 
-**Alert → Isolation → Domain Ownership → Resolution**
+Network troubleshooting is built into the platform.
 
-This model ensures:
-- faster triage  
-- clearer ownership boundaries  
-- reduced cognitive load during incidents  
+Run:
 
----
+```bash
+make triage TARGET=example.com
 
-## 🎯 Design Principles
+make triage TARGET=example.com PORT=8443
+```
 
-- **Reproducibility** — environments are consistent and version-controlled  
-- **Speed** — tools are available instantly, without setup overhead  
-- **Isolation** — workloads are containerized and non-invasive  
-- **Operational Readiness** — built for real-world troubleshooting scenarios  
-- **Automation First** — manual steps are minimized  
-- **Modularity** — components can be extended without breaking the system  
+The workflow automatically performs layered diagnostics including:
 
----
+* DNS
+* Routing
+* TCP
+* TLS
+* HTTP
+* Path quality
 
-## 🔥 Why This Matters
-
-This project reflects modern platform engineering practices:
-
-- Building **internal tooling to reduce friction**  
-- Creating **standardized environments (“golden paths”)**  
-- Embedding **observability into workflows**  
-- Automating repetitive operational tasks  
-
-It demonstrates the shift from:
-
-> “manually running tools”
-
-to:
-
-> “building systems that make tools fast, reliable, and repeatable”
+The goal is to reduce Mean Time To Isolation (MTTI) before deeper troubleshooting begins.
 
 ---
 
-## 🛣️ Roadmap
+# 🧑‍⚕️ Platform Diagnostics
 
-- Expanded automation workflows  
-- Enhanced observability and reporting  
-- CI/CD integration for container validation  
-- Additional runtime environments  
+Dev Toolbox includes an internal diagnostics utility.
+
+Run:
+
+```bash
+make doctor
+
+make doctor-fix
+
+make doctor-report
+```
+
+These workflows validate:
+
+* Docker
+* VM configuration
+* system health
+* platform readiness
 
 ---
 
-## 💬 Final Thought
+# ⚙️ Continuous Integration
 
-> When something breaks, you shouldn’t waste time preparing to fix it —  
-> you should already have everything you need.
+The repository includes automated validation through GitHub Actions.
+
+Every change can be validated using:
+
+```bash
+make ci-local
+```
+
+Validation includes:
+
+* Docker image builds
+* Dockerfile linting
+* ShellCheck
+* Makefile validation
+* Trivy security scanning
 
 ---
 
-## 🧑‍💻 Author
+# 🏗️ Dynamic Toolbox Discovery
 
-Tim Heverin  
-Senior Systems Engineer → Platform Engineering Focus  
+The Makefile automatically discovers every toolbox located under:
+
+```
+containers/*/Dockerfile
+```
+
+Adding a new toolbox is as simple as creating:
+
+```
+containers/new-toolbox/Dockerfile
+```
+
+No additional build logic is required.
+
+---
+
+# 📁 Repository Layout
+
+```
+.
+├── bin/
+│   ├── net-triage
+│   └── vm-doctor
+│
+├── containers/
+│   ├── ubuntu/
+│   ├── debian/
+│   ├── rocky/
+│   ├── kali/
+│   ├── alpine/
+│   ├── python/
+│   ├── terraform/
+│   ├── kubernetes/
+│   ├── monitoring/
+│   ├── security/
+│   ├── oci/
+│   ├── ansible/
+│   ├── powershell/
+│   ├── go/
+│   └── dotnet/
+│
+├── monitoring/
+├── scripts/
+├── tools/
+├── .github/
+├── Makefile
+└── README.md
+```
+
+---
+
+# 🧠 Design Principles
+
+The project follows several guiding principles.
+
+### Reproducibility
+
+Every environment is version-controlled and repeatable.
+
+### Speed
+
+Toolboxes launch in seconds.
+
+### Isolation
+
+Every workflow is containerized.
+
+### Automation First
+
+Manual setup should be eliminated wherever possible.
+
+### Operational Readiness
+
+Engineering environments should already exist before an incident begins.
+
+### Modularity
+
+Every toolbox has a clearly defined purpose and can evolve independently.
+
+---
+
+# 🛣️ Roadmap
+
+## Phase 1
+
+* Modernized engineering toolboxes
+* Python automation environment
+* Kubernetes toolbox
+* OCI toolbox
+* Monitoring toolbox
+* Security toolbox
+
+✅ Complete
+
+## Phase 2
+
+* GitHub Actions
+* Local CI
+* Dynamic toolbox discovery
+* Dockerfile linting
+* Security scanning
+* Versioning
+
+✅ Complete
+
+## Phase 3
+
+* Documentation
+* Architecture diagrams
+* Screenshots
+* Usage guides
+* Project branding
+
+🚧 In Progress
+
+---
+
+# 💬 Final Thought
+
+Dev Toolbox reflects a shift in modern infrastructure engineering.
+
+Instead of installing tools manually on every workstation, engineering environments become disposable, reproducible, and immediately available.
+
+The objective is simple:
+
+> **Spend less time preparing to solve problems, and more time solving them.**
+
+---
+
+# 👨‍💻 Author
+
+**Tim Heverin**
+
+Senior Systems Engineer → Platform Engineering
+
+Chicago, Illinois
