@@ -1,0 +1,31 @@
+# AWS
+boto3
+botocore
+awscli-local
+
+# HTTP / APIs
+requests
+httpx
+
+# Kubernetes
+kubernetes
+
+# Monitoring
+prometheus-client
+
+# Data
+pandas
+
+# SSH
+paramiko
+
+# Configuration
+python-dotenv
+PyYAML
+
+# Validation
+jsonschema
+
+# CLI
+rich
+click

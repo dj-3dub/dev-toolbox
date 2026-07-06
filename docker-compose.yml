@@ -1,5 +1,5 @@
 services:
-  # ---------- Arcane (The Manager) ----------
+  # ---------- arcane (The Manager) ----------
   arcane:
     image: ghcr.io/getarcaneapp/arcane:latest
     container_name: arcane
@@ -10,7 +10,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
       - arcane-data:/app/data
     env_file:
-      - ./Arcane/.env
+      - ./arcane/.env
     networks:
       - toolbox-net
     profiles: ["dev"]

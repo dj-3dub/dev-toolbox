@@ -5,7 +5,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # 1. Install System Basics
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl unzip git ca-certificates jq && \
+    curl unzip git ca-certificates jq gnupg && \
     rm -rf /var/lib/apt/lists/*
 
 # 2. Install Terraform CLI (Latest 2026 version)
