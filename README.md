@@ -1,7 +1,12 @@
 <p align="center">
   <img src="assets/banner.png" alt="Dev Toolbox Banner" width="100%">
 </p>
----
+
+# 🏗️ Architecture
+
+<p align="center">
+  <img src="assets/architecture.png" alt="Dev Toolbox Architecture" width="100%">
+</p>
 
 # 🚀 Overview
 
