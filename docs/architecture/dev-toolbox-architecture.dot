@@ -1,0 +1,206 @@
+digraph DevToolbox {
+  graph [
+    rankdir=TB,
+    bgcolor="#0B1020",
+    pad="0.6",
+    nodesep="0.55",
+    ranksep="0.85",
+    splines=ortho,
+    outputorder=edgesfirst
+  ];
+
+  node [
+    shape=rect,
+    style="rounded,filled",
+    fontname="Arial",
+    fontsize=12,
+    color="#38BDF8",
+    fontcolor="#E5E7EB",
+    fillcolor="#111827",
+    penwidth=1.5,
+    margin="0.12,0.08"
+  ];
+
+  edge [
+    color="#38BDF8",
+    arrowsize=0.75,
+    penwidth=1.35
+  ];
+
+  Title [
+    label="DEV TOOLBOX\nPortable Platform Engineering Workstation",
+    shape=rect,
+    fontsize=22,
+    fontcolor="#F8FAFC",
+    fillcolor="#020617",
+    color="#22D3EE",
+    penwidth=2.4,
+    margin="0.25,0.18"
+  ];
+
+  Engineer [
+    label="Engineer / Operator",
+    shape=oval,
+    fillcolor="#172554",
+    color="#60A5FA",
+    fontsize=14
+  ];
+
+  Makefile [
+    label="Makefile\nUnified Control Plane",
+    fillcolor="#0F172A",
+    color="#22D3EE",
+    fontsize=16,
+    penwidth=2
+  ];
+
+  Docker [
+    label="Docker Engine",
+    fillcolor="#082F49",
+    color="#38BDF8",
+    fontsize=15
+  ];
+
+  Host [
+    label="Linux Host / VM",
+    shape=folder,
+    fillcolor="#111827",
+    color="#94A3B8",
+    fontsize=14
+  ];
+
+  GitHub [
+    label="GitHub Actions\nCI / Build / Scan",
+    fillcolor="#111827",
+    color="#A78BFA"
+  ];
+
+  subgraph cluster_commands {
+    label="Operational Commands";
+    color="#334155";
+    fontcolor="#CBD5E1";
+    style="rounded,dashed";
+    penwidth=1.4;
+
+    Build [
+      label="make build\nDynamic Discovery",
+      fillcolor="#1E293B"
+    ];
+
+    Doctor [
+      label="make doctor\nVM / Docker Health",
+      fillcolor="#1E293B"
+    ];
+
+    Triage [
+      label="make triage\nDNS / TCP / TLS / HTTP",
+      fillcolor="#1E293B"
+    ];
+
+    LocalCI [
+      label="make ci-local\nLint / Build / Scan",
+      fillcolor="#1E293B"
+    ];
+  }
+
+  subgraph cluster_core {
+    label="Core Linux Toolboxes";
+    color="#334155";
+    fontcolor="#CBD5E1";
+    style="rounded,dashed";
+    penwidth=1.4;
+
+    Ubuntu [label="Ubuntu\nPlatform Engineering"];
+    Debian [label="Debian\nInfrastructure"];
+    Rocky [label="Rocky Linux\nEnterprise Linux"];
+    Kali [label="Kali\nNetwork / Security"];
+    Alpine [label="Alpine\nMinimal Debugging"];
+  }
+
+  subgraph cluster_runtime {
+    label="Automation & Runtime Toolboxes";
+    color="#334155";
+    fontcolor="#CBD5E1";
+    style="rounded,dashed";
+    penwidth=1.4;
+
+    Python [label="Python\nCloud Automation"];
+    PowerShell [label="PowerShell\nCross-Platform Automation"];
+    Go [label="Go\nSystems Tooling"];
+    DotNet [label=".NET\nApplication Runtime"];
+    Terraform [label="Terraform\nInfrastructure as Code"];
+    Ansible [label="Ansible\nConfiguration Management"];
+    AWS [label="AWS\nCloud Operations"];
+  }
+
+  subgraph cluster_platform {
+    label="Platform Operations Toolboxes";
+    color="#334155";
+    fontcolor="#CBD5E1";
+    style="rounded,dashed";
+    penwidth=1.4;
+
+    Kubernetes [label="Kubernetes\nCluster Operations"];
+    Monitoring [label="Monitoring\nPrometheus / Loki / Grafana"];
+    Security [label="Security\nTrivy / Syft / Grype"];
+    OCI [label="OCI\nORAS / Crane / Skopeo"];
+  }
+
+  { rank=same; Engineer; GitHub; }
+  { rank=same; Build; Doctor; Triage; LocalCI; }
+  { rank=same; Ubuntu; Debian; Rocky; Kali; Alpine; }
+  { rank=same; Python; PowerShell; Go; DotNet; Terraform; Ansible; AWS; }
+  { rank=same; Kubernetes; Monitoring; Security; OCI; }
+
+  Title -> Engineer;
+  Engineer -> Makefile;
+  GitHub -> Makefile;
+
+  Makefile -> Build;
+  Makefile -> Doctor;
+  Makefile -> Triage;
+  Makefile -> LocalCI;
+
+  Makefile -> Ubuntu;
+  Makefile -> Debian;
+  Makefile -> Rocky;
+  Makefile -> Kali;
+  Makefile -> Alpine;
+
+  Makefile -> Python;
+  Makefile -> PowerShell;
+  Makefile -> Go;
+  Makefile -> DotNet;
+  Makefile -> Terraform;
+  Makefile -> Ansible;
+  Makefile -> AWS;
+
+  Makefile -> Kubernetes;
+  Makefile -> Monitoring;
+  Makefile -> Security;
+  Makefile -> OCI;
+
+  Build -> Docker;
+  Doctor -> Docker;
+  Triage -> Kali;
+  LocalCI -> Docker;
+
+  Ubuntu -> Docker;
+  Debian -> Docker;
+  Rocky -> Docker;
+  Kali -> Docker;
+  Alpine -> Docker;
+  Python -> Docker;
+  PowerShell -> Docker;
+  Go -> Docker;
+  DotNet -> Docker;
+  Terraform -> Docker;
+  Ansible -> Docker;
+  AWS -> Docker;
+  Kubernetes -> Docker;
+  Monitoring -> Docker;
+  Security -> Docker;
+  OCI -> Docker;
+
+  Docker -> Host;
+}
