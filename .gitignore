@@ -1,0 +1,4 @@
+
+# Generated diagnostic reports
+reports/*
+!reports/.gitkeep
