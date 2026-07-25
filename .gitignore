@@ -1,4 +1,11 @@
-
 # Generated diagnostic reports
 reports/*
 !reports/.gitkeep
+
+reports-rust/
+
+# Rust build artifacts
+**/target/
+
+# Backup files
+*.bak

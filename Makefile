@@ -27,6 +27,10 @@ OCI_IMAGE := toolbox-oci
 
 WORKDIR := /workspace
 
+TRIAGE_DIR := tools/net-triage-rs
+TRIAGE_BIN := $(TRIAGE_DIR)/target/release/net-triage
+TRIAGE_PORT := $(or $(PORT),443)
+
 COMPOSE_PROFILES := --profile dev --profile monitoring --profile ci --profile dotnet --profile terraform
 DEV_PROFILES := --profile dev --profile dotnet --profile terraform
 
@@ -44,9 +48,9 @@ COMMON_DOCKER_ARGS := \
 	ubuntu debian rocky kali alpine python kubernetes monitoring-shell security oci \
 	kali-up kali-shell rocky-up rocky-shell python-up python-shell \
 	up-dev up-mon up-arcane up-all down rebuild ps logs \
-	tf-shell dotnet-shell go-shell rust-shell \
+	tf-shell dotnet-shell go-shell rust-shell rust-check \
 	check doctor doctor-fix doctor-report doctor-docker-cache \
-	triage prune nuke lint security-scan \
+	triage triage-build triage-debug triage-json prune nuke lint security-scan \
 	ci-local makefile-check dockerfile-lint version list-toolboxes
 
 # ----------------------------------------------------------
@@ -100,6 +104,7 @@ help:
 	@echo "  make dotnet-shell     - Attach to dev-dotnet"
 	@echo "  make go-shell         - Ephemeral Go shell"
 	@echo "  make rust-shell       - Ephemeral Rust shell"
+	@echo "  make rust-check       - Verify Rust toolchain and Cargo utilities"
 	@echo ""
 	@echo "🩺 Health & Observability:"
 	@echo "  make check            - Container health overview"
@@ -108,7 +113,10 @@ help:
 	@echo "  make demo             - Run quick showcase flow"
 	@echo ""
 	@echo "🔍 Triage:"
+	@echo "  make triage-build                      - Build optimized Rust triage binary"
 	@echo "  make triage TARGET=example.com [PORT=443]"
+	@echo "  make triage-json TARGET=example.com [PORT=443]"
+	@echo "  make triage-debug TARGET=example.com [PORT=443]"
 	@echo ""
 	@echo "🧹 Quality / Security:"
 	@echo "  make lint             - Run basic lint checks"
@@ -342,6 +350,15 @@ check:
 		fi \
 	done
 
+rust-check:
+	@docker compose --profile dev run --rm --entrypoint bash rust -lc '\
+		rustc --version && \
+		cargo --version && \
+		cargo binstall -V && \
+		cargo audit --version && \
+		cargo expand --version && \
+		rustup target list --installed'
+
 # ----------------------------------------------------------
 # 🧑‍⚕️ vm-doctor
 # ----------------------------------------------------------
@@ -372,20 +389,49 @@ doctor-report:
 # 🔍 Network Triage
 # ----------------------------------------------------------
 
+triage-build:
+	@echo "🦀 Building Rust network triage utility..."
+	@docker compose --profile dev run --rm \
+		--entrypoint bash \
+		rust \
+		-lc 'cd $(TRIAGE_DIR) && cargo build --release'
+
 triage:
-	@if [ -z "$(TARGET)" ]; then \
-		echo "Usage: make triage TARGET=example.com [PORT=443]"; \
-		exit 1; \
-	fi
-	@echo "🚑 Running triage for $(TARGET):${PORT:-443}"
-	@if ! docker ps --format '{{.Names}}' | grep -q '^dev-kali$$'; then \
-		echo "dev-kali not running — starting background container..."; \
-		docker build -t $(KALI_IMAGE) -f containers/kali/Dockerfile containers/kali; \
-		docker run -d --name dev-kali $(COMMON_DOCKER_ARGS) $(KALI_IMAGE) tail -f /dev/null; \
-	else \
-		echo "dev-kali already running"; \
-	fi
-	docker exec -it dev-kali bash -lc "/workspace/bin/net-triage $(TARGET) ${PORT:-443}"
+ifndef TARGET
+	$(error TARGET is required. Example: make triage TARGET=example.com)
+endif
+	@docker compose --profile dev run --rm \
+		--entrypoint bash \
+		rust \
+		-lc 'if [ ! -x "$(TRIAGE_BIN)" ]; then \
+			echo "Rust triage binary not found; building it first..."; \
+			cd $(TRIAGE_DIR) && cargo build --release; \
+			cd /workspace; \
+		fi; \
+		$(TRIAGE_BIN) "$(TARGET)" --port "$(TRIAGE_PORT)"'
+
+triage-json:
+ifndef TARGET
+	$(error TARGET is required. Example: make triage-json TARGET=example.com)
+endif
+	@docker compose --profile dev run --rm \
+		--entrypoint bash \
+		rust \
+		-lc 'if [ ! -x "$(TRIAGE_BIN)" ]; then \
+			cd $(TRIAGE_DIR) && cargo build --release; \
+			cd /workspace; \
+		fi; \
+		$(TRIAGE_BIN) "$(TARGET)" --port "$(TRIAGE_PORT)" --format json'
+
+triage-debug:
+ifndef TARGET
+	$(error TARGET is required. Example: make triage-debug TARGET=example.com)
+endif
+	@docker compose --profile dev run --rm \
+		--entrypoint bash \
+		rust \
+		-lc 'cd $(TRIAGE_DIR) && \
+			cargo run -- "$(TARGET)" --port "$(TRIAGE_PORT)"'
 
 # ----------------------------------------------------------
 # 🧹 Quality / Security

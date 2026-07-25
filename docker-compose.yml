@@ -122,7 +122,8 @@ services:
     profiles: ["dev"]
 
   rust:
-    image: rust:latest
+    build: ./containers/rust
+    image: toolbox-rust:latest
     container_name: dev-rust
     working_dir: /workspace
     volumes:
