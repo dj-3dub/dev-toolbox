@@ -51,7 +51,7 @@ fn main() -> Result<()> {
 
     let docker_health = docker_present.then(|| docker_health_summary(&docker));
 
-    let health = health::analyze(&checks, docker_present, docker_health.as_ref());
+    let health = health::analyze(&checks, &docker, docker_present, docker_health.as_ref());
 
     let report = DoctorReport {
         meta: Metadata {

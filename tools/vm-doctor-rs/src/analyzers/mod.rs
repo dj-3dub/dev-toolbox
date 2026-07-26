@@ -1,12 +1,15 @@
+pub mod cleanup;
 pub mod docker;
 pub mod filesystem;
 pub mod package;
+pub mod service;
 
 use crate::models::{CommandResult, DockerHealth, Finding};
 use std::collections::BTreeMap;
 
 pub struct AnalysisContext<'a> {
     pub checks: &'a BTreeMap<String, CommandResult>,
+    pub docker: &'a BTreeMap<String, CommandResult>,
     pub docker_present: bool,
     pub docker_health: Option<&'a DockerHealth>,
 }
