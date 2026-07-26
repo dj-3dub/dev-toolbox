@@ -1,6 +1,7 @@
 pub mod cleanup;
 pub mod docker;
 pub mod filesystem;
+pub mod journal;
 pub mod memory;
 pub mod package;
 pub mod service;
