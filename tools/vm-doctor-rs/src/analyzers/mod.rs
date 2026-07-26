@@ -1,5 +1,6 @@
 pub mod docker;
 pub mod filesystem;
+pub mod package;
 
 use crate::models::{CommandResult, DockerHealth, Finding};
 use std::collections::BTreeMap;

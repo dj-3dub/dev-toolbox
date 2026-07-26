@@ -1,6 +1,7 @@
 use crate::{
     analyzers::{
         AnalysisContext, Analyzer, docker::DockerAnalyzer, filesystem::FilesystemAnalyzer,
+        package::PackageAnalyzer,
     },
     models::{CommandResult, DockerHealth, Finding, HealthSummary, Severity},
 };
@@ -19,8 +20,11 @@ pub fn analyze(
         docker_health,
     };
 
-    let analyzers: Vec<Box<dyn Analyzer>> =
-        vec![Box::new(FilesystemAnalyzer), Box::new(DockerAnalyzer)];
+    let analyzers: Vec<Box<dyn Analyzer>> = vec![
+        Box::new(FilesystemAnalyzer),
+        Box::new(DockerAnalyzer),
+        Box::new(PackageAnalyzer),
+    ];
 
     for analyzer in analyzers {
         analyzer.analyze(&context, &mut findings);
