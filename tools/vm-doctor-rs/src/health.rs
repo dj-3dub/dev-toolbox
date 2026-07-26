@@ -1,7 +1,8 @@
 use crate::{
     analyzers::{
         AnalysisContext, Analyzer, cleanup::CleanupAnalyzer, docker::DockerAnalyzer,
-        filesystem::FilesystemAnalyzer, package::PackageAnalyzer, service::ServiceAnalyzer,
+        filesystem::FilesystemAnalyzer, memory::MemoryAnalyzer, package::PackageAnalyzer,
+        service::ServiceAnalyzer,
     },
     models::{CommandResult, DockerHealth, Finding, HealthSummary, Severity},
 };
@@ -28,6 +29,7 @@ pub fn analyze(
         Box::new(DockerAnalyzer),
         Box::new(PackageAnalyzer),
         Box::new(ServiceAnalyzer),
+        Box::new(MemoryAnalyzer),
         Box::new(CleanupAnalyzer),
     ];
 
