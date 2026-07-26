@@ -1,14 +1,16 @@
 use crate::{
     analyzers::{
-        AnalysisContext, Analyzer, docker::DockerAnalyzer, filesystem::FilesystemAnalyzer,
-        package::PackageAnalyzer,
+        AnalysisContext, Analyzer, cleanup::CleanupAnalyzer, docker::DockerAnalyzer,
+        filesystem::FilesystemAnalyzer, package::PackageAnalyzer, service::ServiceAnalyzer,
     },
     models::{CommandResult, DockerHealth, Finding, HealthSummary, Severity},
 };
+
 use std::collections::BTreeMap;
 
 pub fn analyze(
     checks: &BTreeMap<String, CommandResult>,
+    docker: &BTreeMap<String, CommandResult>,
     docker_present: bool,
     docker_health: Option<&DockerHealth>,
 ) -> HealthSummary {
@@ -16,6 +18,7 @@ pub fn analyze(
 
     let context = AnalysisContext {
         checks,
+        docker,
         docker_present,
         docker_health,
     };
@@ -24,6 +27,8 @@ pub fn analyze(
         Box::new(FilesystemAnalyzer),
         Box::new(DockerAnalyzer),
         Box::new(PackageAnalyzer),
+        Box::new(ServiceAnalyzer),
+        Box::new(CleanupAnalyzer),
     ];
 
     for analyzer in analyzers {
