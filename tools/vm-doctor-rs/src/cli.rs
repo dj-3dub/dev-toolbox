@@ -12,7 +12,11 @@ pub struct Cli {
     #[arg(long)]
     pub host: Option<String>,
 
-    /// Directory where reports are written.
-    #[arg(long, default_value = "reports")]
+    /// Directory where reports are written or compared.
+    #[arg(long, default_value = "reports-rust")]
     pub outdir: PathBuf,
+
+    /// Compare the newest two JSON reports and exit.
+    #[arg(long)]
+    pub compare: bool,
 }
