@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 pub const SYSTEM_CHECKS: &[(&str, &str)] = &[
     ("date", "date"),
     ("uptime", "uptime"),
+    ("cpu_count", "nproc"),
+    ("loadavg", "cat /proc/loadavg"),
     ("os_release", "cat /etc/os-release 2>/dev/null || true"),
     ("df", "df -hT"),
     ("lsblk", "lsblk -f"),

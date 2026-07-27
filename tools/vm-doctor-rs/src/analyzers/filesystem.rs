@@ -72,7 +72,7 @@ impl Analyzer for FilesystemAnalyzer {
 
             findings.push(Finding {
                 category: self.name().to_string(),
-                name: mountpoint.to_string(),
+                name: mount_name(mountpoint),
                 severity,
                 summary: format!("{filesystem} mounted on {mountpoint} is {percent}% full"),
                 recommendation,
@@ -90,5 +90,27 @@ impl Analyzer for FilesystemAnalyzer {
                 ),
             });
         }
+    }
+}
+
+fn mount_name(mountpoint: &str) -> String {
+    match mountpoint {
+        "/" => "root".to_string(),
+        path => path.trim_start_matches('/').replace('/', "_"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::mount_name;
+
+    #[test]
+    fn formats_mount_names() {
+        assert_eq!(mount_name("/"), "root");
+        assert_eq!(mount_name("/boot"), "boot");
+        assert_eq!(
+            mount_name("/sys/firmware/efi/efivars"),
+            "sys_firmware_efi_efivars"
+        );
     }
 }

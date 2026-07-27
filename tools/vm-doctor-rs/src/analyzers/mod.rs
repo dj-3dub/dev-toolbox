@@ -4,7 +4,9 @@ pub mod filesystem;
 pub mod journal;
 pub mod memory;
 pub mod package;
+pub mod performance;
 pub mod service;
+pub mod storage;
 
 use crate::models::{CommandResult, DockerHealth, Finding};
 use std::collections::BTreeMap;

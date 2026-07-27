@@ -6,492 +6,514 @@
 
 SHELL := /bin/bash
 .SHELLFLAGS := -eu -o pipefail -c
+
 VERSION := $(shell cat VERSION 2>/dev/null || echo "0.0.0")
+ROOT_DIR := $(CURDIR)
+WORKDIR := /workspace
+LOCAL_UID := $(shell id -u)
+LOCAL_GID := $(shell id -g)
+
 TOOLBOX_DIRS := $(sort $(dir $(wildcard containers/*/Dockerfile)))
 TOOLBOXES := $(patsubst containers/%/,%,$(TOOLBOX_DIRS))
 
-# ----------------------------------------------------------
-# 🧠 Configuration
-# ----------------------------------------------------------
+COMPOSE_PROFILES := --profile dev --profile monitoring --profile ci --profile dotnet --profile terraform
+DEV_PROFILES := --profile dev --profile dotnet --profile terraform
 
-UBUNTU_IMAGE := toolbox-ubuntu
-DEBIAN_IMAGE := toolbox-debian
-ROCKY_IMAGE := toolbox-rocky
-KALI_IMAGE := toolbox-kali
-ALPINE_IMAGE := toolbox-alpine
-PYTHON_IMAGE := toolbox-python
-KUBERNETES_IMAGE := toolbox-kubernetes
-MONITORING_IMAGE := toolbox-monitoring
-SECURITY_IMAGE := toolbox-security
-OCI_IMAGE := toolbox-oci
-
-WORKDIR := /workspace
+REPORTS_DIR := reports
+RUST_REPORTS_DIR := reports-rust
 
 TRIAGE_DIR := tools/net-triage-rs
 TRIAGE_BIN := $(TRIAGE_DIR)/target/release/net-triage
 TRIAGE_PORT := $(or $(PORT),443)
 
-COMPOSE_PROFILES := --profile dev --profile monitoring --profile ci --profile dotnet --profile terraform
-DEV_PROFILES := --profile dev --profile dotnet --profile terraform
+DOCTOR_DIR := tools/vm-doctor-rs
+DOCTOR_BIN := $(DOCTOR_DIR)/target/release/vm-doctor
+DOCTOR_OUTDIR := $(or $(OUTDIR),$(RUST_REPORTS_DIR))
 
 COMMON_DOCKER_ARGS := \
 	--privileged \
 	--pid=host \
 	-v /:/host \
 	-v /var/run/docker.sock:/var/run/docker.sock \
-	-v "$$(pwd)":$(WORKDIR) \
+	-v "$(ROOT_DIR)":$(WORKDIR) \
 	-w $(WORKDIR)
 
-.PHONY: help \
-	preflight demo \
-	build update \
+RUST_COMPOSE := docker compose --profile dev run --rm \
+        --entrypoint bash rust -lc
+
+FIX_RUST_OWNERSHIP := sudo chown -R $(LOCAL_UID):$(LOCAL_GID)
+
+# ----------------------------------------------------------
+# Reusable macros
+# ----------------------------------------------------------
+
+define build_toolbox
+	@echo "Building toolbox-$(1)..."
+	@docker build \
+		-t toolbox-$(1):latest \
+		-f containers/$(1)/Dockerfile \
+		containers/$(1)
+endef
+
+define run_toolbox
+	$(call build_toolbox,$(1))
+	-@docker rm -f dev-$(1) >/dev/null 2>&1 || true
+	@docker run --rm -it \
+		--name dev-$(1) \
+		$(COMMON_DOCKER_ARGS) \
+		toolbox-$(1):latest $(2)
+endef
+
+define run_toolbox_background
+	$(call build_toolbox,$(1))
+	-@docker rm -f dev-$(1) >/dev/null 2>&1 || true
+	@docker run -d \
+		--name dev-$(1) \
+		$(COMMON_DOCKER_ARGS) \
+		toolbox-$(1):latest tail -f /dev/null
+endef
+
+define rust_cmd
+	@$(RUST_COMPOSE) 'cd $(1) && $(2)'
+endef
+
+define require_target
+	@if [ -z "$(TARGET)" ]; then \
+		echo "TARGET is required. Example: make $(1) TARGET=example.com"; \
+		exit 1; \
+	fi
+endef
+
+# ----------------------------------------------------------
+# Phony declarations
+# ----------------------------------------------------------
+
+.PHONY: help version preflight demo \
+	build build-toolbox update list-toolboxes \
 	ubuntu debian rocky kali alpine python kubernetes monitoring-shell security oci \
 	kali-up kali-shell rocky-up rocky-shell python-up python-shell \
 	up-dev up-mon up-arcane up-all down rebuild ps logs \
 	tf-shell dotnet-shell go-shell rust-shell rust-check \
-	check doctor doctor-fix doctor-report doctor-docker-cache \
-	triage triage-build triage-debug triage-json prune nuke lint security-scan \
-	ci-local makefile-check dockerfile-lint version list-toolboxes
+	check lint shellcheck yaml-lint dockerfile-lint security-scan ci-local makefile-check \
+	doctor doctor-build doctor-run doctor-test doctor-clippy doctor-fmt doctor-check \
+	doctor-report doctor-json doctor-history doctor-clean doctor-install \
+	doctor-legacy-fix doctor-legacy-docker-cache \
+	triage triage-build triage-run triage-test triage-clippy triage-fmt triage-check \
+	triage-debug triage-json \
+	prune prune-images prune-containers prune-build-cache nuke
 
 # ----------------------------------------------------------
-# 📖 Help & Discovery
+# Help
 # ----------------------------------------------------------
 
 help:
 	@echo ""
-	@echo "🌟 Dev Toolbox — SRE / Platform Control Center"
+	@echo "Dev Toolbox — SRE / Platform Control Center"
+	@echo "Version: $(VERSION)"
 	@echo ""
-	@echo "🧪 Validation:"
-	@echo "  make preflight        - Verify Docker / Compose prerequisites"
-	@echo "  make doctor           - Run vm-doctor"
-	@echo "  make doctor-fix       - Auto-remediate issues"
-	@echo "  make doctor-report    - View latest doctor report"
+	@echo "Validation"
+	@echo "  make preflight              Verify Docker and Compose"
+	@echo "  make makefile-check         Validate core Make targets"
+	@echo "  make check                  Show container health"
+	@echo "  make ci-local               Run local CI workflow"
 	@echo ""
-	@echo "🏗️ Build / Update:"
-	@echo "  make build            - Build all toolbox images"
-	@echo "  make update           - Pull base images, rebuild, prune dangling images"
+	@echo "VM Doctor"
+	@echo "  make doctor                 Build and run VM Doctor"
+	@echo "  make doctor-build           Build release binary"
+	@echo "  make doctor-run             Run existing binary"
+	@echo "  make doctor-test            Run tests"
+	@echo "  make doctor-clippy          Run Clippy with warnings denied"
+	@echo "  make doctor-fmt             Format and verify formatting"
+	@echo "  make doctor-check           Run fmt, Clippy, tests, and release build"
+	@echo "  make doctor-report          Open newest text report"
+	@echo "  make doctor-json            Print newest JSON report"
+	@echo "  make doctor-history         List recent reports"
+	@echo "  make doctor-clean           Remove generated doctor reports"
+	@echo "  make doctor-install         Install binary to /usr/local/bin"
 	@echo ""
-	@echo "🐧 Ephemeral Toolbox Shells:"
-	@echo "  make ubuntu           - Ubuntu toolbox"
-	@echo "  make debian           - Debian toolbox"
-	@echo "  make rocky            - Rocky Linux toolbox"
-	@echo "  make kali             - Kali toolbox"
-	@echo "  make alpine           - Alpine toolbox"
-	@echo "  make python           - Python Automation toolbox"
-	@echo "  make kubernetes       - Kubernetes toolbox"
-	@echo "  make monitoring-shell - Monitoring toolbox"
-	@echo "  make security         - Security / SBOM toolbox"
-	@echo "  make oci              - OCI registry toolbox"
+	@echo "Network Triage"
+	@echo "  make triage TARGET=host     Build and run network triage"
+	@echo "  make triage-json TARGET=host"
+	@echo "  make triage-debug TARGET=host"
+	@echo "  make triage-check           Run fmt, Clippy, tests, and release build"
 	@echo ""
-	@echo "🕵️ Background / Attach Shells:"
-	@echo "  make kali-up          - Start Kali in background"
-	@echo "  make kali-shell       - Attach to running Kali"
-	@echo "  make rocky-up         - Start Rocky in background"
-	@echo "  make rocky-shell      - Attach to running Rocky"
-	@echo "  make python-up        - Start Python toolbox in background"
-	@echo "  make python-shell     - Attach to running Python toolbox"
+	@echo "Toolbox Shells"
+	@echo "  make ubuntu | debian | rocky | kali | alpine"
+	@echo "  make python | kubernetes | monitoring-shell | security | oci"
+	@echo "  make rust-shell | go-shell | tf-shell | dotnet-shell"
 	@echo ""
-	@echo "🚀 Long-Running Stacks:"
-	@echo "  make up-dev           - Dev toolchains"
-	@echo "  make up-mon           - Monitoring stack"
-	@echo "  make up-arcane        - Arcane isolated service"
-	@echo "  make up-all           - Everything"
-	@echo "  make down             - Stop all stacks"
-	@echo "  make rebuild          - Rebuild from clean state"
+	@echo "Stacks"
+	@echo "  make up-dev | up-mon | up-arcane | up-all"
+	@echo "  make down | rebuild | ps | logs"
 	@echo ""
-	@echo "🐚 Compose Service Shells:"
-	@echo "  make tf-shell         - Attach to dev-terraform"
-	@echo "  make dotnet-shell     - Attach to dev-dotnet"
-	@echo "  make go-shell         - Ephemeral Go shell"
-	@echo "  make rust-shell       - Ephemeral Rust shell"
-	@echo "  make rust-check       - Verify Rust toolchain and Cargo utilities"
+	@echo "Maintenance"
+	@echo "  make prune                  Safe Docker prune"
+	@echo "  make prune-images           Remove dangling images"
+	@echo "  make prune-containers       Remove stopped containers"
+	@echo "  make prune-build-cache      Remove unused build cache"
+	@echo "  make nuke                   Destroy stacks and volumes (confirmation required)"
 	@echo ""
-	@echo "🩺 Health & Observability:"
-	@echo "  make check            - Container health overview"
-	@echo "  make ps               - docker compose ps"
-	@echo "  make logs             - Tail compose logs"
-	@echo "  make demo             - Run quick showcase flow"
-	@echo ""
-	@echo "🔍 Triage:"
-	@echo "  make triage-build                      - Build optimized Rust triage binary"
-	@echo "  make triage TARGET=example.com [PORT=443]"
-	@echo "  make triage-json TARGET=example.com [PORT=443]"
-	@echo "  make triage-debug TARGET=example.com [PORT=443]"
-	@echo ""
-	@echo "🧹 Quality / Security:"
-	@echo "  make lint             - Run basic lint checks"
-	@echo "  make security-scan    - Scan toolbox images with Trivy"
-	@echo ""
-	@echo "♻️ Maintenance:"
-	@echo "  make prune            - Clean unused Docker resources"
-	@echo "  make nuke             - Destroy stacks and volumes"
-	@echo ""
-
-# ----------------------------------------------------------
-# ✅ Preflight Checks
-# ----------------------------------------------------------
-
-preflight:
-	@echo "🔎 Running preflight checks..."
-	@command -v docker >/dev/null 2>&1 || { echo "❌ docker not installed"; exit 1; }
-	@docker info >/dev/null 2>&1 || { echo "❌ docker daemon not running"; exit 1; }
-	@docker compose version >/dev/null 2>&1 || { echo "❌ docker compose not available"; exit 1; }
-	@echo "✅ preflight checks passed"
-
-demo:
-	@echo "🎬 Running Dev Toolbox demo..."
-	@$(MAKE) preflight
-	@$(MAKE) check
-	@$(MAKE) doctor || true
-
-# ----------------------------------------------------------
-# 🏗️ Build / Update
-# ----------------------------------------------------------
-
-build:
-	@echo "🏗️ Building all discovered toolbox images..."
-	@for box in $(TOOLBOXES); do \
-		echo "➡️  Building toolbox-$$box"; \
-		docker build \
-			-t toolbox-$$box:latest \
-			-f containers/$$box/Dockerfile \
-			containers/$$box; \
-	done
-
-update:
-	@echo "⬆️ Pulling base images and rebuilding toolbox..."
-	docker pull ubuntu:26.04 || true
-	docker pull ubuntu:24.04 || true
-	docker pull debian:trixie || true
-	docker pull alpine:3.22 || true
-	docker pull python:3.14-slim || true
-	$(MAKE) build
-	docker image prune -f
-
-# ----------------------------------------------------------
-# 🐧 Ephemeral Toolbox Shells
-# ----------------------------------------------------------
-
-ubuntu:
-	@echo "🐧 Ubuntu toolbox..."
-	docker build -t $(UBUNTU_IMAGE) -f containers/ubuntu/Dockerfile containers/ubuntu
-	-@docker rm -f dev-ubuntu 2>/dev/null || true
-	docker run --rm -it --name dev-ubuntu $(COMMON_DOCKER_ARGS) $(UBUNTU_IMAGE)
-
-debian:
-	@echo "🧰 Debian toolbox..."
-	docker build -t $(DEBIAN_IMAGE) -f containers/debian/Dockerfile containers/debian
-	-@docker rm -f dev-debian 2>/dev/null || true
-	docker run --rm -it --name dev-debian $(COMMON_DOCKER_ARGS) $(DEBIAN_IMAGE)
-
-rocky:
-	@echo "🪨 Rocky Linux toolbox..."
-	docker build -t $(ROCKY_IMAGE) -f containers/rocky/Dockerfile containers/rocky
-	-@docker rm -f dev-rocky 2>/dev/null || true
-	docker run --rm -it --name dev-rocky $(COMMON_DOCKER_ARGS) $(ROCKY_IMAGE)
-
-kali:
-	@echo "🕵️ Kali toolbox..."
-	docker build -t $(KALI_IMAGE) -f containers/kali/Dockerfile containers/kali
-	-@docker rm -f dev-kali 2>/dev/null || true
-	docker run --rm -it --name dev-kali $(COMMON_DOCKER_ARGS) $(KALI_IMAGE) /bin/bash
-
-alpine:
-	@echo "🏔️ Alpine toolbox..."
-	docker build -t $(ALPINE_IMAGE) -f containers/alpine/Dockerfile containers/alpine
-	-@docker rm -f dev-alpine 2>/dev/null || true
-	docker run --rm -it --name dev-alpine $(COMMON_DOCKER_ARGS) $(ALPINE_IMAGE)
-
-python:
-	@echo "🐍 Python Automation toolbox..."
-	docker build -t $(PYTHON_IMAGE) -f containers/python/Dockerfile containers/python
-	-@docker rm -f dev-python 2>/dev/null || true
-	docker run --rm -it \
-		--name dev-python \
-		$(COMMON_DOCKER_ARGS) \
-		-v "$${HOME}/.aws:/root/.aws:ro" \
-		$(PYTHON_IMAGE) \
-		/bin/bash
-
-kubernetes:
-	@echo "☸️ Kubernetes toolbox..."
-	docker build -t $(KUBERNETES_IMAGE) -f containers/kubernetes/Dockerfile containers/kubernetes
-	-@docker rm -f dev-kubernetes 2>/dev/null || true
-	docker run --rm -it --name dev-kubernetes $(COMMON_DOCKER_ARGS) $(KUBERNETES_IMAGE)
-
-monitoring-shell:
-	@echo "📊 Monitoring toolbox..."
-	docker build -t $(MONITORING_IMAGE) -f containers/monitoring/Dockerfile containers/monitoring
-	-@docker rm -f dev-monitoring 2>/dev/null || true
-	docker run --rm -it --name dev-monitoring $(COMMON_DOCKER_ARGS) $(MONITORING_IMAGE)
-
-security:
-	@echo "🛡️ Security toolbox..."
-	docker build -t $(SECURITY_IMAGE) -f containers/security/Dockerfile containers/security
-	-@docker rm -f dev-security 2>/dev/null || true
-	docker run --rm -it --name dev-security $(COMMON_DOCKER_ARGS) $(SECURITY_IMAGE)
-
-oci:
-	@echo "📦 OCI toolbox..."
-	docker build -t $(OCI_IMAGE) -f containers/oci/Dockerfile containers/oci
-	-@docker rm -f dev-oci 2>/dev/null || true
-	docker run --rm -it --name dev-oci $(COMMON_DOCKER_ARGS) $(OCI_IMAGE)
-
-# ----------------------------------------------------------
-# 🕵️ Background / Attach Shells
-# ----------------------------------------------------------
-
-kali-up:
-	@echo "🕵️ Starting Kali in background..."
-	docker build -t $(KALI_IMAGE) -f containers/kali/Dockerfile containers/kali
-	-@docker rm -f dev-kali 2>/dev/null || true
-	docker run -d --name dev-kali $(COMMON_DOCKER_ARGS) $(KALI_IMAGE) tail -f /dev/null
-
-kali-shell:
-	@echo "🔐 Entering Kali shell..."
-	docker exec -it dev-kali bash || echo "dev-kali not running. Try: make kali or make kali-up"
-
-rocky-up:
-	@echo "🪨 Starting Rocky in background..."
-	docker build -t $(ROCKY_IMAGE) -f containers/rocky/Dockerfile containers/rocky
-	-@docker rm -f dev-rocky 2>/dev/null || true
-	docker run -d --name dev-rocky $(COMMON_DOCKER_ARGS) $(ROCKY_IMAGE) tail -f /dev/null
-
-rocky-shell:
-	@echo "🔐 Entering Rocky shell..."
-	docker exec -it dev-rocky zsh || echo "dev-rocky not running. Try: make rocky or make rocky-up"
-
-python-up:
-	@echo "🐍 Starting Python toolbox in background..."
-	docker build -t $(PYTHON_IMAGE) -f containers/python/Dockerfile containers/python
-	-@docker rm -f dev-python 2>/dev/null || true
-	docker run -d \
-		--name dev-python \
-		$(COMMON_DOCKER_ARGS) \
-		-v "$${HOME}/.aws:/root/.aws:ro" \
-		$(PYTHON_IMAGE) \
-		tail -f /dev/null
-
-python-shell:
-	@echo "🐍 Entering Python toolbox..."
-	docker exec -it dev-python bash || echo "dev-python not running. Try: make python or make python-up"
-
-# ----------------------------------------------------------
-# 🚀 Docker Compose Stacks
-# ----------------------------------------------------------
-
-up-dev:
-	@echo "🚀 Starting Development Stacks..."
-	docker compose $(DEV_PROFILES) up -d
-
-up-mon:
-	@echo "📊 Starting Monitoring Stack..."
-	docker compose --profile monitoring up -d
-
-up-arcane:
-	@echo "🔮 Spinning up arcane..."
-	docker compose $(DEV_PROFILES) up -d arcane
-
-up-all:
-	@echo "🌐 Starting full toolbox stack..."
-	docker compose $(COMPOSE_PROFILES) up -d
-
-down:
-	@echo "🛑 Stopping all stacks..."
-	docker compose $(COMPOSE_PROFILES) down --remove-orphans
-
-rebuild: nuke
-	@echo "🔁 Rebuilding toolbox from clean state..."
-	docker compose $(COMPOSE_PROFILES) up -d --build
-
-ps:
-	@docker compose ps
-
-logs:
-	@docker compose logs --tail=100 -f
-
-# ----------------------------------------------------------
-# 🧪 Compose Service Shells
-# ----------------------------------------------------------
-
-tf-shell:
-	@if ! docker ps --format '{{.Names}}' | grep -q '^dev-terraform$$'; then \
-		echo "dev-terraform not running. Try: make up-dev"; \
-		exit 1; \
-	fi
-	docker exec -it dev-terraform sh
-
-dotnet-shell:
-	@echo "🟣 .NET shell..."
-	docker exec -it dev-dotnet bash
-
-go-shell:
-	@echo "🐹 Go shell..."
-	docker compose --profile dev run --rm --entrypoint bash go
-
-rust-shell:
-	@echo "🦀 Rust shell..."
-	docker compose --profile dev run --rm --entrypoint bash rust
-
-# ----------------------------------------------------------
-# 🩺 Health, Diagnostics & Observability
-# ----------------------------------------------------------
-
-check:
-	@echo "🏥 Checking Compose service health..."
-	@docker compose $(COMPOSE_PROFILES) ps
-	@echo ""
-	@echo "📦 Ephemeral/background containers:"
-	@for c in dev-ubuntu dev-debian dev-rocky dev-kali dev-alpine dev-python dev-kubernetes dev-monitoring dev-security dev-oci; do \
-		if docker ps --format '{{.Names}}' | grep -q "^$$c$$"; then \
-			echo "✅ $$c: RUNNING"; \
-		else \
-			echo "⚪ $$c: NOT RUNNING"; \
-		fi \
-	done
-
-rust-check:
-	@docker compose --profile dev run --rm --entrypoint bash rust -lc '\
-		rustc --version && \
-		cargo --version && \
-		cargo binstall -V && \
-		cargo audit --version && \
-		cargo expand --version && \
-		rustup target list --installed'
-
-# ----------------------------------------------------------
-# 🧑‍⚕️ vm-doctor
-# ----------------------------------------------------------
-
-doctor:
-	@./bin/vm-doctor
-
-doctor-fix:
-	@./bin/vm-doctor --fix
-
-doctor-docker-cache:
-	@./bin/vm-doctor --docker-prune
-
-doctor-report:
-	@if [ ! -d "./reports" ]; then \
-		echo "❌ reports directory does not exist."; \
-		echo "Run: make doctor"; \
-		exit 0; \
-	fi
-	@if ! ls ./reports/vm_doctor_* >/dev/null 2>&1; then \
-		echo "❌ No vm-doctor reports found."; \
-		echo "Run: make doctor"; \
-		exit 0; \
-	fi
-	@ls -1t ./reports/vm_doctor_* | head -1 | xargs -r less
-
-# ----------------------------------------------------------
-# 🔍 Network Triage
-# ----------------------------------------------------------
-
-triage-build:
-	@echo "🦀 Building Rust network triage utility..."
-	@docker compose --profile dev run --rm \
-		--entrypoint bash \
-		rust \
-		-lc 'cd $(TRIAGE_DIR) && cargo build --release'
-
-triage:
-ifndef TARGET
-	$(error TARGET is required. Example: make triage TARGET=example.com)
-endif
-	@docker compose --profile dev run --rm \
-		--entrypoint bash \
-		rust \
-		-lc 'if [ ! -x "$(TRIAGE_BIN)" ]; then \
-			echo "Rust triage binary not found; building it first..."; \
-			cd $(TRIAGE_DIR) && cargo build --release; \
-			cd /workspace; \
-		fi; \
-		$(TRIAGE_BIN) "$(TARGET)" --port "$(TRIAGE_PORT)"'
-
-triage-json:
-ifndef TARGET
-	$(error TARGET is required. Example: make triage-json TARGET=example.com)
-endif
-	@docker compose --profile dev run --rm \
-		--entrypoint bash \
-		rust \
-		-lc 'if [ ! -x "$(TRIAGE_BIN)" ]; then \
-			cd $(TRIAGE_DIR) && cargo build --release; \
-			cd /workspace; \
-		fi; \
-		$(TRIAGE_BIN) "$(TARGET)" --port "$(TRIAGE_PORT)" --format json'
-
-triage-debug:
-ifndef TARGET
-	$(error TARGET is required. Example: make triage-debug TARGET=example.com)
-endif
-	@docker compose --profile dev run --rm \
-		--entrypoint bash \
-		rust \
-		-lc 'cd $(TRIAGE_DIR) && \
-			cargo run -- "$(TARGET)" --port "$(TRIAGE_PORT)"'
-
-# ----------------------------------------------------------
-# 🧹 Quality / Security
-# ----------------------------------------------------------
-
-lint:
-	@echo "🧹 Running basic repo lint..."
-	@command -v shellcheck >/dev/null 2>&1 && shellcheck bin/* || true
-	@command -v yamllint >/dev/null 2>&1 && yamllint . || true
-	@echo "✅ lint pass complete"
-
-security-scan:
-	@echo "🔎 Scanning discovered toolbox images with Trivy..."
-	@for box in $(TOOLBOXES); do \
-		echo "Scanning toolbox-$$box:latest"; \
-		docker run --rm \
-			-v /var/run/docker.sock:/var/run/docker.sock \
-			aquasec/trivy image toolbox-$$box:latest || true; \
-	done
 
 version:
 	@echo "$(VERSION)"
 
-makefile-check:
-	@echo "🧪 Validating Makefile..."
-	@make --dry-run help >/dev/null
-	@make --dry-run build >/dev/null
-	@make --dry-run update >/dev/null
-	@echo "✅ Makefile validation passed"
+# ----------------------------------------------------------
+# Preflight / demo
+# ----------------------------------------------------------
+
+preflight:
+	@echo "Running preflight checks..."
+	@command -v docker >/dev/null 2>&1 || { echo "docker is not installed"; exit 1; }
+	@docker info >/dev/null 2>&1 || { echo "Docker daemon is not running"; exit 1; }
+	@docker compose version >/dev/null 2>&1 || { echo "Docker Compose plugin is unavailable"; exit 1; }
+	@echo "Preflight checks passed"
+
+demo: preflight
+	@$(MAKE) check
+	@$(MAKE) doctor || true
+
+# ----------------------------------------------------------
+# Build / update
+# ----------------------------------------------------------
+
+build:
+	@echo "Building all discovered toolbox images..."
+	@for box in $(TOOLBOXES); do \
+		echo "Building toolbox-$$box"; \
+		docker build -t toolbox-$$box:latest -f containers/$$box/Dockerfile containers/$$box; \
+	done
+
+build-toolbox:
+	@if [ -z "$(BOX)" ]; then \
+		echo "BOX is required. Example: make build-toolbox BOX=rust"; \
+		exit 1; \
+	fi
+	@$(MAKE) --no-print-directory _build-one BOX=$(BOX)
+
+.PHONY: _build-one
+_build-one:
+	$(call build_toolbox,$(BOX))
+
+update:
+	@echo "Pulling selected base images..."
+	-@docker pull ubuntu:26.04
+	-@docker pull ubuntu:24.04
+	-@docker pull debian:trixie
+	-@docker pull alpine:3.22
+	-@docker pull python:3.14-slim
+	@$(MAKE) build
+	@docker image prune -f
+
+list-toolboxes:
+	@echo "Discovered toolboxes:"
+	@for box in $(TOOLBOXES); do echo "  - $$box"; done
+
+# ----------------------------------------------------------
+# Ephemeral shells
+# ----------------------------------------------------------
+
+ubuntu:
+	$(call run_toolbox,ubuntu,)
+
+debian:
+	$(call run_toolbox,debian,)
+
+rocky:
+	$(call run_toolbox,rocky,)
+
+kali:
+	$(call run_toolbox,kali,/bin/bash)
+
+alpine:
+	$(call run_toolbox,alpine,)
+
+python:
+	$(call build_toolbox,python)
+	-@docker rm -f dev-python >/dev/null 2>&1 || true
+	@docker run --rm -it \
+		--name dev-python \
+		$(COMMON_DOCKER_ARGS) \
+		-v "$${HOME}/.aws:/root/.aws:ro" \
+		toolbox-python:latest /bin/bash
+
+kubernetes:
+	$(call run_toolbox,kubernetes,)
+
+monitoring-shell:
+	$(call run_toolbox,monitoring,)
+
+security:
+	$(call run_toolbox,security,)
+
+oci:
+	$(call run_toolbox,oci,)
+
+# ----------------------------------------------------------
+# Background shells
+# ----------------------------------------------------------
+
+kali-up:
+	$(call run_toolbox_background,kali)
+
+kali-shell:
+	@docker exec -it dev-kali bash || { echo "dev-kali is not running. Use: make kali-up"; exit 1; }
+
+rocky-up:
+	$(call run_toolbox_background,rocky)
+
+rocky-shell:
+	@docker exec -it dev-rocky bash || { echo "dev-rocky is not running. Use: make rocky-up"; exit 1; }
+
+python-up:
+	$(call build_toolbox,python)
+	-@docker rm -f dev-python >/dev/null 2>&1 || true
+	@docker run -d \
+		--name dev-python \
+		$(COMMON_DOCKER_ARGS) \
+		-v "$${HOME}/.aws:/root/.aws:ro" \
+		toolbox-python:latest tail -f /dev/null
+
+python-shell:
+	@docker exec -it dev-python bash || { echo "dev-python is not running. Use: make python-up"; exit 1; }
+
+# ----------------------------------------------------------
+# Compose stacks
+# ----------------------------------------------------------
+
+up-dev:
+	@docker compose $(DEV_PROFILES) up -d
+
+up-mon:
+	@docker compose --profile monitoring up -d
+
+up-arcane:
+	@docker compose $(DEV_PROFILES) up -d arcane
+
+up-all:
+	@docker compose $(COMPOSE_PROFILES) up -d
+
+down:
+	@docker compose $(COMPOSE_PROFILES) down --remove-orphans
+
+rebuild: nuke
+	@docker compose $(COMPOSE_PROFILES) up -d --build
+
+ps:
+	@docker compose $(COMPOSE_PROFILES) ps
+
+logs:
+	@docker compose $(COMPOSE_PROFILES) logs --tail=100 -f
+
+# ----------------------------------------------------------
+# Compose shells
+# ----------------------------------------------------------
+
+tf-shell:
+	@docker exec -it dev-terraform sh || { echo "dev-terraform is not running. Use: make up-dev"; exit 1; }
+
+dotnet-shell:
+	@docker exec -it dev-dotnet bash || { echo "dev-dotnet is not running. Use: make up-dev"; exit 1; }
+
+go-shell:
+	@docker compose --profile dev run --rm --entrypoint bash go
+
+rust-shell:
+	@docker compose --profile dev run --rm \
+		--user $(LOCAL_UID):$(LOCAL_GID) \
+		--entrypoint bash rust
+
+rust-check:
+	@$(RUST_COMPOSE) 'rustc --version && cargo --version && cargo audit --version && rustup target list --installed'
+
+# ----------------------------------------------------------
+# Health / observability
+# ----------------------------------------------------------
+
+check:
+	@echo "Compose service health:"
+	@docker compose $(COMPOSE_PROFILES) ps
+	@echo ""
+	@echo "Standalone containers:"
+	@for c in dev-ubuntu dev-debian dev-rocky dev-kali dev-alpine dev-python dev-kubernetes dev-monitoring dev-security dev-oci; do \
+		if docker ps --format '{{.Names}}' | grep -q "^$$c$$"; then \
+			echo "  RUNNING     $$c"; \
+		else \
+			echo "  NOT RUNNING $$c"; \
+		fi; \
+	done
+
+# ----------------------------------------------------------
+# VM Doctor
+# ----------------------------------------------------------
+
+doctor: doctor-build doctor-run
+
+doctor-build:
+	$(call rust_cmd,$(DOCTOR_DIR),cargo build --release)
+
+doctor-run:
+	@if [ ! -x "$(DOCTOR_BIN)" ]; then \
+		echo "VM Doctor binary not found. Run: make doctor-build"; \
+		exit 1; \
+	fi
+	@sudo ./$(DOCTOR_BIN) --outdir $(DOCTOR_OUTDIR)
+
+doctor-test:
+	$(call rust_cmd,$(DOCTOR_DIR),cargo test)
+
+doctor-clippy:
+	$(call rust_cmd,$(DOCTOR_DIR),cargo clippy --all-targets --all-features -- -D warnings)
+
+doctor-fmt:
+	$(call rust_cmd,$(DOCTOR_DIR),cargo fmt --all -- --check)
+
+doctor-check: doctor-fmt doctor-clippy doctor-test doctor-build
+	@echo "VM Doctor validation passed"
+
+doctor-report:
+	@if [ ! -d "$(DOCTOR_OUTDIR)" ]; then \
+		echo "No report directory found. Run: make doctor"; \
+		exit 1; \
+	fi
+	@latest=$$(find "$(DOCTOR_OUTDIR)" -type f -name '*.txt' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -1 | cut -d' ' -f2-); \
+	if [ -z "$$latest" ]; then \
+		echo "No text reports found. Run: make doctor"; \
+		exit 1; \
+	fi; \
+	$${PAGER:-less} "$$latest"
+
+doctor-json:
+	@latest=$$(find "$(DOCTOR_OUTDIR)" -type f -name '*.json' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -1 | cut -d' ' -f2-); \
+	if [ -z "$$latest" ]; then \
+		echo "No JSON reports found. Run: make doctor"; \
+		exit 1; \
+	fi; \
+	if command -v jq >/dev/null 2>&1; then jq . "$$latest"; else cat "$$latest"; fi
+
+doctor-history:
+	@if [ ! -d "$(DOCTOR_OUTDIR)" ]; then echo "No reports found"; exit 0; fi
+	@find "$(DOCTOR_OUTDIR)" -maxdepth 1 -type f \( -name '*.txt' -o -name '*.json' \) \
+		-printf '%TY-%Tm-%Td %TH:%TM  %f\n' | sort -r | head -20
+
+doctor-clean:
+	@echo "Removing generated VM Doctor reports from $(DOCTOR_OUTDIR)..."
+	@rm -rf "$(DOCTOR_OUTDIR)"
+
+doctor-install: doctor-build
+	@sudo install -m 0755 "$(DOCTOR_BIN)" /usr/local/bin/vm-doctor
+	@echo "Installed /usr/local/bin/vm-doctor"
+
+doctor-legacy-fix:
+	@./bin/vm-doctor --fix
+
+doctor-legacy-docker-cache:
+	@./bin/vm-doctor --docker-prune
+
+# ----------------------------------------------------------
+# Network triage
+# ----------------------------------------------------------
+
+triage: triage-build triage-run
+
+triage-build:
+	$(call rust_cmd,$(TRIAGE_DIR),cargo build --release)
+
+triage-run:
+	$(call require_target,triage)
+	@./$(TRIAGE_BIN) "$(TARGET)" --port "$(TRIAGE_PORT)"
+
+triage-test:
+	$(call rust_cmd,$(TRIAGE_DIR),cargo test)
+
+triage-clippy:
+	$(call rust_cmd,$(TRIAGE_DIR),cargo clippy --all-targets --all-features -- -D warnings)
+
+triage-fmt:
+	$(call rust_cmd,$(TRIAGE_DIR),cargo fmt --all -- --check)
+
+triage-check: triage-fmt triage-clippy triage-test triage-build
+	@echo "Network triage validation passed"
+
+triage-json:
+	$(call require_target,triage-json)
+	@if [ ! -x "$(TRIAGE_BIN)" ]; then $(MAKE) --no-print-directory triage-build; fi
+	@./$(TRIAGE_BIN) "$(TARGET)" --port "$(TRIAGE_PORT)" --format json
+
+triage-debug:
+	$(call require_target,triage-debug)
+	$(call rust_cmd,$(TRIAGE_DIR),cargo run -- "$(TARGET)" --port "$(TRIAGE_PORT)")
+
+# ----------------------------------------------------------
+# Quality / security
+# ----------------------------------------------------------
+
+lint: shellcheck yaml-lint
+	@echo "Basic lint checks completed"
+
+shellcheck:
+	@if command -v shellcheck >/dev/null 2>&1; then \
+		find bin scripts -type f -print0 2>/dev/null | xargs -0 -r shellcheck; \
+	else \
+		echo "shellcheck is not installed; skipping"; \
+	fi
+
+yaml-lint:
+	@if command -v yamllint >/dev/null 2>&1; then \
+		yamllint .; \
+	else \
+		echo "yamllint is not installed; skipping"; \
+	fi
 
 dockerfile-lint:
-	@echo "🐳 Running Hadolint against discovered Dockerfiles..."
 	@find containers -name Dockerfile -print0 | while IFS= read -r -d '' file; do \
 		echo "Linting $$file"; \
-		docker run --rm -i hadolint/hadolint < "$$file" || true; \
+		docker run --rm -i hadolint/hadolint < "$$file"; \
+	done
+
+security-scan:
+	@for box in $(TOOLBOXES); do \
+		if docker image inspect toolbox-$$box:latest >/dev/null 2>&1; then \
+			echo "Scanning toolbox-$$box:latest"; \
+			docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+				aquasec/trivy image toolbox-$$box:latest; \
+		else \
+			echo "Skipping toolbox-$$box:latest; image not built"; \
+		fi; \
 	done
 
 ci-local:
 	@./scripts/ci-local.sh
 
-list-toolboxes:
-	@echo "🧰 Discovered toolboxes:"
-	@for box in $(TOOLBOXES); do \
-		echo "  - $$box"; \
-	done
+makefile-check:
+	@echo "Validating Makefile..."
+	@$(MAKE) --dry-run help >/dev/null
+	@$(MAKE) --dry-run build >/dev/null
+	@$(MAKE) --dry-run doctor-check >/dev/null
+	@$(MAKE) --dry-run triage-check >/dev/null
+	@$(MAKE) --dry-run prune >/dev/null
+	@echo "Makefile validation passed"
 
 # ----------------------------------------------------------
-# ♻️ Maintenance
+# Maintenance
 # ----------------------------------------------------------
 
 prune:
-	@echo "🧹 Removing orphaned Docker resources..."
-	docker system prune -f
+	@docker system prune -f
+
+prune-images:
+	@docker image prune -f
+
+prune-containers:
+	@docker container prune -f
+
+prune-build-cache:
+	@docker builder prune -f
 
 nuke:
-	@echo "☢️  This will destroy containers, volumes, and networks."
+	@echo "This will destroy Compose containers, volumes, and networks."
 	@read -r -p "Type YES to continue: " confirm; \
 	if [ "$$confirm" = "YES" ]; then \
-		echo "💥 Proceeding with destructive cleanup..."; \
 		docker compose $(COMPOSE_PROFILES) down --volumes --remove-orphans; \
 	else \
-		echo "Aborted."; \
+		echo "Aborted"; \
 	fi
