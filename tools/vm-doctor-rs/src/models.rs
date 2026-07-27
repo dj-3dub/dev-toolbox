@@ -1,7 +1,7 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct CommandResult {
     pub cmd: String,
     pub rc: i32,
@@ -9,7 +9,7 @@ pub struct CommandResult {
     pub stderr: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct Metadata {
     pub target: String,
     pub timestamp: String,
@@ -19,13 +19,13 @@ pub struct Metadata {
     pub docker_present: bool,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct LargeImage {
     pub image: String,
     pub size: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct DockerHealth {
     pub build_cache_bytes: u64,
     pub build_cache_human: String,
@@ -34,7 +34,7 @@ pub struct DockerHealth {
     pub warnings: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Severity {
     Pass,
@@ -43,7 +43,7 @@ pub enum Severity {
     Fail,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Finding {
     pub category: String,
     pub name: String,
@@ -52,7 +52,7 @@ pub struct Finding {
     pub recommendation: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct HealthSummary {
     pub score: u8,
     pub pass: usize,
@@ -62,7 +62,7 @@ pub struct HealthSummary {
     pub findings: Vec<Finding>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Deserialize, Serialize)]
 pub struct DoctorReport {
     pub meta: Metadata,
     pub checks: BTreeMap<String, CommandResult>,

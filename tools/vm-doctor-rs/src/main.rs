@@ -1,6 +1,7 @@
 mod analyzers;
 mod checks;
 mod cli;
+mod compare;
 mod docker;
 mod executor;
 mod health;
@@ -18,6 +19,11 @@ use std::collections::BTreeMap;
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
+
+    if cli.compare {
+        return compare::compare_latest_reports(&cli.outdir);
+    }
+
     let executor = Executor::new(cli.host.clone());
 
     let os_result = executor.run(". /etc/os-release 2>/dev/null && echo ${ID:-unknown}")?;

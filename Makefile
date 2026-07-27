@@ -364,6 +364,13 @@ doctor-run:
 	fi
 	@sudo ./$(DOCTOR_BIN) --outdir $(DOCTOR_OUTDIR)
 
+doctor-diff:
+	@if [ ! -x "$(DOCTOR_BIN)" ]; then \
+		echo "VM Doctor binary not found; building it first..."; \
+		$(MAKE) doctor-build; \
+	fi
+	@$(DOCTOR_BIN) --compare --outdir "$(DOCTOR_OUTDIR)"
+
 doctor-test:
 	$(call rust_cmd,$(DOCTOR_DIR),cargo test)
 
