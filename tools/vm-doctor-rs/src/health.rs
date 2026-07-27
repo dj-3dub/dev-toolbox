@@ -2,7 +2,8 @@ use crate::{
     analyzers::{
         AnalysisContext, Analyzer, cleanup::CleanupAnalyzer, docker::DockerAnalyzer,
         filesystem::FilesystemAnalyzer, journal::JournalAnalyzer, memory::MemoryAnalyzer,
-        package::PackageAnalyzer, service::ServiceAnalyzer,
+        package::PackageAnalyzer, performance::PerformanceAnalyzer, service::ServiceAnalyzer,
+        storage::StorageAnalyzer,
     },
     models::{CommandResult, DockerHealth, Finding, HealthSummary, Severity},
 };
@@ -31,6 +32,8 @@ pub fn analyze(
         Box::new(ServiceAnalyzer),
         Box::new(MemoryAnalyzer),
         Box::new(JournalAnalyzer),
+        Box::new(PerformanceAnalyzer),
+        Box::new(StorageAnalyzer),
         Box::new(CleanupAnalyzer),
     ];
 
@@ -38,53 +41,7 @@ pub fn analyze(
         analyzer.analyze(&context, &mut findings);
     }
 
-    // Temporary until everything becomes plugins
-    analyze_large_files(checks, &mut findings);
-
     build_summary(findings)
-}
-
-fn analyze_large_files(checks: &BTreeMap<String, CommandResult>, findings: &mut Vec<Finding>) {
-    let Some(result) = checks.get("big_files") else {
-        return;
-    };
-
-    let Some(line) = result
-        .stdout
-        .lines()
-        .rev()
-        .find(|line| !line.trim().is_empty())
-    else {
-        findings.push(Finding {
-            category: "storage".to_string(),
-            name: "large_files".to_string(),
-            severity: Severity::Pass,
-            summary: "No files larger than 500 MB were discovered".to_string(),
-            recommendation: None,
-        });
-
-        return;
-    };
-
-    let mut parts = line.splitn(2, char::is_whitespace);
-
-    let size_bytes = parts
-        .next()
-        .and_then(|value| value.trim().parse::<u64>().ok())
-        .unwrap_or(0);
-
-    let path = parts.next().unwrap_or("unknown").trim();
-
-    findings.push(Finding {
-        category: "storage".to_string(),
-        name: "largest_file".to_string(),
-        severity: Severity::Info,
-        summary: format!(
-            "Largest discovered file is {} bytes at {}",
-            size_bytes, path
-        ),
-        recommendation: None,
-    });
 }
 
 fn build_summary(findings: Vec<Finding>) -> HealthSummary {
