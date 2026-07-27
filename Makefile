@@ -39,7 +39,7 @@ COMMON_DOCKER_ARGS := \
 	-w $(WORKDIR)
 
 RUST_COMPOSE := docker compose --profile dev run --rm \
-        --entrypoint bash rust -lc
+	--entrypoint bash rust -lc
 
 FIX_RUST_OWNERSHIP := sudo chown -R $(LOCAL_UID):$(LOCAL_GID)
 
@@ -100,6 +100,7 @@ endef
 	doctor-legacy-fix doctor-legacy-docker-cache \
 	triage triage-build triage-run triage-test triage-clippy triage-fmt triage-check \
 	triage-debug triage-json \
+	clean clean-rust clean-reports clean-temp \
 	prune prune-images prune-containers prune-build-cache nuke
 
 # ----------------------------------------------------------
@@ -152,6 +153,11 @@ help:
 	@echo "  make prune-containers       Remove stopped containers"
 	@echo "  make prune-build-cache      Remove unused build cache"
 	@echo "  make nuke                   Destroy stacks and volumes (confirmation required)"
+	@echo ""
+	@echo "  make clean                   Purge Rust builds, test reports, and temp files"
+	@echo "  make clean-rust              Clean Rust dependencies and target dirs"
+	@echo "  make clean-reports           Remove generated diagnostic reports"
+	@echo "  make clean-temp              Purge .bak, .tmp, and empty directories"
 	@echo ""
 
 version:
@@ -492,6 +498,34 @@ makefile-check:
 	@$(MAKE) --dry-run triage-check >/dev/null
 	@$(MAKE) --dry-run prune >/dev/null
 	@echo "Makefile validation passed"
+
+# ----------------------------------------------------------
+# Cleanup
+# ----------------------------------------------------------
+
+clean: clean-rust clean-reports clean-temp
+	@echo "Repository cleanup complete!"
+
+clean-rust:
+	@echo "Cleaning Rust build artifacts..."
+	@if [ -d "$(TRIAGE_DIR)" ]; then \
+		docker compose --profile dev run --rm --entrypoint bash rust -lc 'cd $(TRIAGE_DIR) && cargo clean'; \
+	fi
+	@if [ -d "$(DOCTOR_DIR)" ]; then \
+		docker compose --profile dev run --rm --entrypoint bash rust -lc 'cd $(DOCTOR_DIR) && cargo clean'; \
+	fi
+	@echo "Wiping lingering root-owned target directories..."
+	@docker compose --profile dev run --rm -v "$(CURDIR):/workspace" --entrypoint bash rust -lc \
+		'find /workspace -type d -name "target" -prune -exec rm -rf {} +'
+
+clean-reports:
+	@echo "Cleaning test reports..."
+	@rm -rf $(REPORTS_DIR)/* $(RUST_REPORTS_DIR)/*
+
+clean-temp:
+	@echo "Removing temporary files and empty directories..."
+	@find . -type f \( -name "*.bak" -o -name "*.tmp" -o -name "*~" -o -name ".DS_Store" \) -delete
+	@find . -type d -empty -not -path "./.git*" -delete
 
 # ----------------------------------------------------------
 # Maintenance
