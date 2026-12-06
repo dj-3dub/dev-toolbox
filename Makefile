@@ -107,7 +107,7 @@ endef
 	build build-toolbox update list-toolboxes \
 	ubuntu debian rocky kali alpine python kubernetes monitoring-shell security oci \
 	kali-up kali-shell rocky-up rocky-shell python-up python-shell \
-	up-dev up-mon up-arcane up-all down rebuild ps logs \
+	up-dev up-mon up-arcane up-all down rebuild ps logs monitoring-check mon-reload \
 	tf-shell dotnet-shell go-shell rust-shell rust-check tools-check tools-dist \
 	check lint shellcheck yaml-lint dockerfile-lint security-scan ci-local makefile-check \
 	doctor doctor-build doctor-run doctor-test doctor-clippy doctor-fmt doctor-check \
@@ -167,6 +167,8 @@ help:
 	@echo "Stacks"
 	@echo "  make up-dev | up-mon | up-arcane | up-all"
 	@echo "  make down | rebuild | ps | logs"
+	@echo "  make monitoring-check       Validate Prometheus/Alertmanager/Alloy config + alert tests"
+	@echo "  make mon-reload             Apply monitoring config/rule edits without a restart"
 	@echo ""
 	@echo "Maintenance"
 	@echo "  make prune                  Safe Docker prune"
@@ -329,6 +331,33 @@ ps:
 
 logs:
 	@docker compose $(COMPOSE_PROFILES) logs --tail=100 -f
+
+# Validate with the same pinned images the stack runs (read from compose).
+PROM_IMAGE = $(shell sed -n 's/^ *image: \(prom\/prometheus:.*\)/\1/p' docker-compose.yml)
+AM_IMAGE = $(shell sed -n 's/^ *image: \(prom\/alertmanager:.*\)/\1/p' docker-compose.yml)
+ALLOY_IMAGE = $(shell sed -n 's/^ *image: \(grafana\/alloy:.*\)/\1/p' docker-compose.yml)
+PROM_RULE_FILES = $(patsubst monitoring/prometheus/%,/etc/prometheus/%,$(wildcard monitoring/prometheus/rules/*.yml))
+
+monitoring-check:
+	@echo "Prometheus config and rules ($(PROM_IMAGE))"
+	@docker run --rm -v "$(ROOT_DIR)/monitoring/prometheus:/etc/prometheus:ro" --entrypoint promtool \
+		$(PROM_IMAGE) check config --syntax-only /etc/prometheus/prometheus.yml
+	@docker run --rm -v "$(ROOT_DIR)/monitoring/prometheus:/etc/prometheus:ro" --entrypoint promtool \
+		$(PROM_IMAGE) check rules $(PROM_RULE_FILES)
+	@echo "Alert rule unit tests"
+	@docker run --rm -v "$(ROOT_DIR)/monitoring/prometheus:/etc/prometheus:ro" -w /etc/prometheus/tests \
+		--entrypoint promtool $(PROM_IMAGE) test rules rules_test.yml
+	@echo "Alertmanager config ($(AM_IMAGE))"
+	@docker run --rm -v "$(ROOT_DIR)/monitoring/alertmanager:/etc/alertmanager:ro" --entrypoint amtool \
+		$(AM_IMAGE) check-config /etc/alertmanager/alertmanager.yml
+	@echo "Alloy config ($(ALLOY_IMAGE))"
+	@docker run --rm -v "$(ROOT_DIR)/monitoring/alloy:/etc/alloy:ro" \
+		$(ALLOY_IMAGE) fmt /etc/alloy/config.alloy >/dev/null
+	@echo "Monitoring config validation passed"
+
+mon-reload:
+	@curl -fsS -X POST http://localhost:9091/-/reload && echo "Prometheus reloaded"
+	@curl -fsS -X POST http://localhost:9093/-/reload && echo "Alertmanager reloaded"
 
 # ----------------------------------------------------------
 # Compose shells
@@ -550,6 +579,7 @@ makefile-check:
 	@$(MAKE) --dry-run doctor-check >/dev/null
 	@$(MAKE) --dry-run triage-check >/dev/null
 	@$(MAKE) --dry-run tools-check >/dev/null
+	@$(MAKE) --dry-run monitoring-check >/dev/null
 	@$(MAKE) --dry-run prune >/dev/null
 	@echo "Makefile validation passed"
 
