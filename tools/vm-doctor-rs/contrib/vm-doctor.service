@@ -1,0 +1,20 @@
+# Runs vm-doctor once and publishes metrics for node-exporter's textfile
+# collector. Triggered by vm-doctor.timer; install with `make doctor-install-timer`.
+#
+# TEXTFILE_DIR must match node-exporter's --collector.textfile.directory.
+# Debian/Ubuntu's prometheus-node-exporter package uses the default below;
+# override with `systemctl edit vm-doctor.service`.
+[Unit]
+Description=vm-doctor host health check
+Documentation=https://github.com/dj-3dub/dev-toolbox
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=TEXTFILE_DIR=/var/lib/prometheus/node-exporter
+StateDirectory=vm-doctor
+ExecStart=/usr/local/bin/vm-doctor --outdir /var/lib/vm-doctor/reports --textfile ${TEXTFILE_DIR}/vm_doctor.prom
+# Keep the audit from competing with real workloads.
+Nice=10
+IOSchedulingClass=idle
