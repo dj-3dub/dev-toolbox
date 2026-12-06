@@ -302,9 +302,10 @@ The workflow automatically performs layered diagnostics including:
 * DNS
 * Routing
 * TCP
-* TLS
-* HTTP
-* Path quality
+* HTTP/HTTPS (on web ports; force with `--http https`)
+* Path quality (MTR)
+
+For a TLS certificate check, use `bin/net-triage-legacy <host> [port]` until it is ported.
 
 The goal is to reduce Mean Time To Isolation (MTTI) before deeper troubleshooting begins.
 
@@ -317,12 +318,16 @@ Dev Toolbox includes an internal diagnostics utility.
 Run:
 
 ```bash
-make doctor
+make doctor                 # run checks, write reports to reports-rust/
 
-make doctor-fix
+make doctor-report          # open the newest text report
 
-make doctor-report
+make doctor-diff HOST=web01 # compare the two newest reports for a host
+
+make doctor-legacy-fix      # safe cleanup (Python version, until ported)
 ```
+
+Every check has a timeout (`vm-doctor --timeout`, default 60s), so a hung command is reported instead of stalling the run.
 
 These workflows validate:
 
@@ -347,9 +352,29 @@ Validation includes:
 
 * Docker image builds
 * Dockerfile linting
-* ShellCheck
+* ShellCheck and yamllint
 * Makefile validation
+* Rust formatting, Clippy, and tests
 * Trivy security scanning
+
+---
+
+# Rust Tools
+
+`vm-doctor` and `net-triage` live in one Cargo workspace under `tools/`, with shared code in `tools/toolbox-core` (command execution with timeouts).
+
+```bash
+make tools-check   # fmt, Clippy, and tests for every tool
+make tools-dist    # static x86_64 musl binaries + SHA256SUMS in dist/
+```
+
+The static binaries run on any x86_64 Linux host, with no dependencies, so they can be copied straight onto a VM.
+
+Pushing a `tools-v<version>` tag that matches `version` in `tools/Cargo.toml` publishes them as a GitHub release:
+
+```bash
+git tag tools-v0.2.0 && git push origin tools-v0.2.0
+```
 
 ---
 
@@ -376,8 +401,8 @@ No additional build logic is required.
 ```
 .
 ├── bin/
-│   ├── net-triage
-│   └── vm-doctor
+│   ├── net-triage-legacy
+│   └── vm-doctor            # legacy Python wrapper (--fix)
 │
 ├── containers/
 │   ├── ubuntu/
@@ -398,7 +423,10 @@ No additional build logic is required.
 │
 ├── monitoring/
 ├── scripts/
-├── tools/
+├── tools/                   # Rust workspace
+│   ├── toolbox-core/        # shared library
+│   ├── vm-doctor-rs/
+│   └── net-triage-rs/
 ├── .github/
 ├── Makefile
 └── README.md
