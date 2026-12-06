@@ -25,6 +25,19 @@ pub struct Cli {
     /// Skip the external MTR path-quality check.
     #[arg(long)]
     pub no_mtr: bool,
+
+    /// HTTP check scheme. `auto` probes HTTPS on 443/8443, HTTP on
+    /// 80/8000/8080, and skips the check on any other port.
+    #[arg(long, value_enum, default_value_t = HttpScheme::Auto)]
+    pub http: HttpScheme,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum HttpScheme {
+    Auto,
+    Http,
+    Https,
+    None,
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]

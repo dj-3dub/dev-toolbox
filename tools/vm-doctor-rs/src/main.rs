@@ -21,7 +21,7 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
 
     if cli.compare {
-        return compare::compare_latest_reports(&cli.outdir);
+        return compare::compare_latest_reports(&cli.outdir, cli.host.as_deref());
     }
 
     let executor = Executor::new(cli.host.clone());

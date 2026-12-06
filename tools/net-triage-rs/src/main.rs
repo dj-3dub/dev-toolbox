@@ -27,7 +27,7 @@ async fn main() {
         .map(|ip| SocketAddr::new(ip, cli.port));
 
     let tcp_future = check_tcp(tcp_target, check_timeout);
-    let http_future = check_http(&cli.target, cli.port, check_timeout);
+    let http_future = check_http(&cli.target, cli.port, cli.http, check_timeout);
 
     let (tcp_result, http_result) = tokio::join!(tcp_future, http_future);
 

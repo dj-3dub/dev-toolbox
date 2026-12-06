@@ -1,13 +1,13 @@
 ---
 - name: Update apt cache
   ansible.builtin.apt:
-    update_cache: yes
+    update_cache: true
     cache_valid_time: 3600
 
 - name: Upgrade all packages
   ansible.builtin.apt:
     upgrade: dist
-    autoremove: yes
+    autoremove: true
 
 - name: Install baseline packages (Ubuntu)
   ansible.builtin.apt:
@@ -31,5 +31,5 @@
   ansible.builtin.user:
     name: tim
     groups: sudo
-    append: yes
+    append: true
     shell: /bin/bash
