@@ -1,0 +1,79 @@
+groups:
+  - name: host
+    rules:
+      - alert: HostDiskAlmostFull
+        expr: >-
+          (
+            node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|nsfs|fuse.*"}
+              / node_filesystem_size_bytes
+          ) < 0.10
+          and on (instance, device, mountpoint) node_filesystem_readonly == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $labels.mountpoint }} has {{ $value | humanizePercentage }} free"
+          description: >-
+            Less than 10% free on {{ $labels.mountpoint }} ({{ $labels.device }}).
+            Run vm-doctor for the biggest directories, files, logs and caches.
+
+      - alert: HostDiskFillingUp
+        expr: >-
+          (
+            node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|nsfs|fuse.*"}
+              / node_filesystem_size_bytes
+          ) < 0.25
+          and predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|ramfs|overlay|squashfs|nsfs|fuse.*"}[6h], 24 * 3600) < 0
+          and on (instance, device, mountpoint) node_filesystem_readonly == 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $labels.mountpoint }} will fill within 24h"
+          description: >-
+            At the rate of the last 6h, {{ $labels.mountpoint }} runs out of
+            space within a day. Find what is writing before it is full.
+
+      - alert: HostMemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $value | humanizePercentage }} memory available"
+          description: >-
+            Under 10% of memory available for 10 minutes. Check the largest
+            processes (`ps aux --sort=-%mem | head`).
+
+      - alert: HostOomKill
+        expr: increase(node_vmstat_oom_kill[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: the kernel OOM-killed a process"
+          description: >-
+            Find the victim with `journalctl -k | grep -i 'killed process'`.
+
+      - alert: HostHighLoad
+        expr: >-
+          node_load15
+            / on (instance) group_left
+          count by (instance) (node_cpu_seconds_total{mode="idle"})
+          > 2
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: 15m load is {{ $value | printf \"%.1f\" }}x the CPU count"
+          description: >-
+            Sustained load above twice the number of CPUs. Look for CPU or
+            I/O saturation with `top` / `vmstat 1` / `iostat -x 1`.
+
+      - alert: ContainerOomKilled
+        expr: increase(container_oom_events_total{name!=""}[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.name }} was OOM-killed"
+          description: >-
+            Raise its memory limit or find the leak (`docker stats`).

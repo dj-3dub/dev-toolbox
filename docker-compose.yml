@@ -224,14 +224,33 @@ services:
   prometheus:
     image: prom/prometheus:v3.16.0
     container_name: monitoring-prometheus
+    restart: unless-stopped
     ports:
       - "9091:9090"
     volumes:
-      - ./monitoring/prometheus:/etc/prometheus
+      - ./monitoring/prometheus:/etc/prometheus:ro
       - prometheus-data:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
+      # Allows `make mon-reload` to apply rule/config edits without a restart.
+      - "--web.enable-lifecycle"
+    networks:
+      - toolbox-net
+    profiles: ["monitoring"]
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    container_name: monitoring-alertmanager
+    restart: unless-stopped
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager:/etc/alertmanager:ro
+      - alertmanager-data:/alertmanager
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
     networks:
       - toolbox-net
     profiles: ["monitoring"]
@@ -277,9 +296,13 @@ services:
       - /var/log:/var/log:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      # The journal reader needs the host's machine ID to find its journal.
+      - /etc/machine-id:/etc/machine-id:ro
     command:
       - run
       - /etc/alloy/config.alloy
+      # Listen beyond localhost so Prometheus can scrape Alloy's own metrics.
+      - --server.http.listen-addr=0.0.0.0:12345
     networks:
       - toolbox-net
     profiles: ["monitoring"]
@@ -327,5 +350,6 @@ volumes:
   jenkins_home:
   arcane-data:
   prometheus-data:
+  alertmanager-data:
   grafana-data:
   loki-data:

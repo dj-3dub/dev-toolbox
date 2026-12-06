@@ -1,5 +1,5 @@
 local.file_match "docker_logs" {
-  path_targets = [{"__path__" = "/var/lib/docker/containers/*/*.log"}]
+  path_targets = [{"__path__" = "/var/lib/docker/containers/*/*.log", "job" = "docker"}]
 }
 
 loki.source.file "docker_logs" {
@@ -11,4 +11,40 @@ loki.write "default" {
   endpoint {
     url = "http://monitoring-loki:3100/loki/api/v1/push"
   }
+}
+
+// ---------------------------------------------------------------------------
+// Host systemd journal (sshd, kernel, systemd units, ...)
+// ---------------------------------------------------------------------------
+
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+
+  rule {
+    source_labels = ["__journal__hostname"]
+    target_label  = "host"
+  }
+
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+
+  rule {
+    source_labels = ["__journal__transport"]
+    target_label  = "transport"
+  }
+}
+
+loki.source.journal "system" {
+  path          = "/var/log/journal"
+  max_age       = "12h"
+  labels        = { job = "systemd-journal" }
+  relabel_rules = loki.relabel.journal.rules
+  forward_to    = [loki.write.default.receiver]
 }

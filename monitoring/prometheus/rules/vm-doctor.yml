@@ -1,0 +1,45 @@
+groups:
+  - name: vm-doctor
+    rules:
+      - alert: VMDoctorFailFinding
+        expr: vm_doctor_finding_severity == 3
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target }}: vm-doctor FAIL in {{ $labels.category }}/{{ $labels.name }}"
+          description: >-
+            The latest vm-doctor run on {{ $labels.target }} reported FAIL for
+            {{ $labels.category }}/{{ $labels.name }}. See the Recommendation in
+            the newest report (make doctor-report) or the VM Doctor dashboard.
+
+      - alert: VMDoctorHealthScoreLow
+        expr: vm_doctor_health_score < 60
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target }}: vm-doctor health score is {{ $value }}"
+          description: >-
+            Health score below 60 means several WARN/FAIL findings at once
+            (WARN costs 5 points, FAIL 15). Review the VM Doctor dashboard.
+
+      - alert: VMDoctorRunMissed
+        # Two missed daily runs. Hosts where vm-doctor is only run by hand
+        # (make doctor-run) will trip this too; silence it there.
+        expr: time() - vm_doctor_last_run_timestamp_seconds > 50 * 3600
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.target }}: vm-doctor has not run for {{ $value | humanizeDuration }}"
+          description: >-
+            The metrics are stale, so other vm-doctor alerts cannot fire.
+            Check `systemctl status vm-doctor.timer vm-doctor.service`.
+
+      - alert: VMDoctorCheckTimedOut
+        expr: vm_doctor_check_exit_code == 124
+        labels:
+          severity: info
+        annotations:
+          summary: "{{ $labels.target }}: vm-doctor check {{ $labels.check }} timed out"
+          description: >-
+            Findings that depend on {{ $labels.group }}/{{ $labels.check }} are
+            missing. Raise --timeout or find out why the command is slow.

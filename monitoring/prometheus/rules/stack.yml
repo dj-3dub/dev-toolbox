@@ -1,0 +1,47 @@
+groups:
+  - name: monitoring-stack
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} ({{ $labels.instance }}) is down"
+          description: >-
+            Prometheus has not been able to scrape {{ $labels.instance }} for
+            5 minutes, so its metrics and alerts are missing.
+
+      - alert: PrometheusRuleEvaluationFailures
+        expr: increase(prometheus_rule_evaluation_failures_total[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus failed to evaluate rules in {{ $labels.rule_group }}"
+          description: "Alerts in this group may not fire. Check the Prometheus logs."
+
+      - alert: PrometheusConfigReloadFailed
+        expr: prometheus_config_last_reload_successful == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus is running an old config: the last reload failed"
+          description: "Run `make monitoring-check` to find the error."
+
+      - alert: AlertmanagerConfigReloadFailed
+        expr: alertmanager_config_last_reload_successful == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Alertmanager is running an old config: the last reload failed"
+          description: "Run `make monitoring-check` to find the error."
+
+      - alert: AlertmanagerNotificationsFailing
+        expr: increase(alertmanager_notifications_failed_total[15m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Alertmanager cannot deliver notifications via {{ $labels.integration }}"
+          description: "Alerts are firing but not reaching you. Check the receiver config and credentials."
