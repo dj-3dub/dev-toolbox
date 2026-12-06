@@ -21,6 +21,11 @@ pub struct Cli {
     #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u64).range(1..))]
     pub timeout: u64,
 
+    /// Also write Prometheus metrics to this file, for node-exporter's
+    /// textfile collector (e.g. /var/lib/node_exporter/textfile/vm_doctor.prom).
+    #[arg(long, value_name = "PATH")]
+    pub textfile: Option<PathBuf>,
+
     /// Compare the newest two JSON reports for one target and exit.
     /// Defaults to the target of the most recent report.
     #[arg(long)]

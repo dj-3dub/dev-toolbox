@@ -5,6 +5,7 @@ mod compare;
 mod docker;
 mod executor;
 mod health;
+mod metrics;
 mod models;
 mod report;
 
@@ -15,7 +16,10 @@ use cli::Cli;
 use docker::docker_health_summary;
 use executor::Executor;
 use models::{DoctorReport, Metadata, Severity};
-use std::{collections::BTreeMap, time::Duration};
+use std::{
+    collections::BTreeMap,
+    time::{Duration, Instant, SystemTime},
+};
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
@@ -24,6 +28,7 @@ fn main() -> Result<()> {
         return compare::compare_latest_reports(&cli.outdir, cli.host.as_deref());
     }
 
+    let started = Instant::now();
     let executor = Executor::new(cli.host.clone(), Duration::from_secs(cli.timeout));
 
     let os_result = executor.run(". /etc/os-release 2>/dev/null && echo ${ID:-unknown}")?;
@@ -80,6 +85,12 @@ fn main() -> Result<()> {
     println!("Wrote:");
     println!("  {}", text_path.display());
     println!("  {}", json_path.display());
+
+    if let Some(path) = &cli.textfile {
+        let metrics = metrics::render(&report, SystemTime::now(), started.elapsed());
+        metrics::write_textfile(path, &metrics)?;
+        println!("  {}", path.display());
+    }
 
     println!();
     println!("Health Summary");

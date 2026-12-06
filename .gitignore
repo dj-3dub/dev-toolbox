@@ -4,6 +4,9 @@ reports/*
 
 reports-rust/
 
+# vm-doctor metrics for node-exporter (generated)
+monitoring/node-exporter/textfile/*.prom
+
 # Rust build artifacts
 **/target/
 dist/

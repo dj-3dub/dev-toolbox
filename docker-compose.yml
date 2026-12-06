@@ -288,10 +288,20 @@ services:
     image: prom/node-exporter:v1.13.1
     container_name: monitoring-node-exporter
     restart: unless-stopped
+    # Without these flags node-exporter reports the container's own
+    # filesystems instead of the host's mounted below.
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--path.rootfs=/rootfs"
+      - "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/containers/.+)($$|/)"
+      # vm-doctor writes vm_doctor.prom here (make doctor-run).
+      - "--collector.textfile.directory=/textfile"
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
-      - /:/rootfs:ro
+      - /:/rootfs:ro,rslave
+      - ./monitoring/node-exporter/textfile:/textfile:ro
     networks:
       - toolbox-net
     profiles: ["monitoring"]

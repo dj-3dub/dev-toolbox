@@ -1,0 +1,11 @@
+[Unit]
+Description=Run vm-doctor daily
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+# Catch up on a run missed while the host was off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

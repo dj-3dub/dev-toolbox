@@ -329,6 +329,25 @@ make doctor-legacy-fix      # safe cleanup (Python version, until ported)
 
 Every check has a timeout (`vm-doctor --timeout`, default 60s), so a hung command is reported instead of stalling the run.
 
+## Health metrics in Grafana
+
+`make doctor-run` also writes Prometheus metrics to `monitoring/node-exporter/textfile/vm_doctor.prom`. With the monitoring stack up (`make up-mon`), node-exporter collects them and the **VM Doctor** dashboard in Grafana shows:
+
+* health score, now and over time
+* WARN/FAIL counts and the current findings
+* collection commands that failed or timed out
+* time since the last run
+
+To monitor any other host that runs node-exporter, install the binary and a daily systemd timer on it:
+
+```bash
+make doctor-install-timer
+```
+
+The timer writes to `/var/lib/prometheus/node-exporter/vm_doctor.prom` (the Debian/Ubuntu package's textfile directory). If your node-exporter uses another `--collector.textfile.directory`, change `TEXTFILE_DIR` with `systemctl edit vm-doctor.service`.
+
+Metrics: `vm_doctor_health_score`, `vm_doctor_findings{severity}`, `vm_doctor_finding_severity{category,name}` (0=pass … 3=fail), `vm_doctor_check_exit_code{group,check}` (124 = timed out), `vm_doctor_last_run_timestamp_seconds`, `vm_doctor_run_duration_seconds`, `vm_doctor_info`. Every series carries a `target` label.
+
 These workflows validate:
 
 * Docker
