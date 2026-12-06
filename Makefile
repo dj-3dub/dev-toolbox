@@ -1,5 +1,5 @@
 # ==========================================================
-# 🛠️  Dev Toolbox Master Makefile — 2026
+# Dev Toolbox Master Makefile — 2026
 # ==========================================================
 
 .DEFAULT_GOAL := help
@@ -186,7 +186,7 @@ build:
 	@echo "Building all discovered toolbox images..."
 	@for box in $(TOOLBOXES); do \
 		echo "Building toolbox-$$box"; \
-		docker build -t toolbox-$$box:latest -f containers/$$box/Dockerfile containers/$$box; \
+		docker build $(BUILD_FLAGS) -t toolbox-$$box:latest -f containers/$$box/Dockerfile containers/$$box; \
 	done
 
 build-toolbox:
@@ -200,14 +200,13 @@ build-toolbox:
 _build-one:
 	$(call build_toolbox,$(BOX))
 
+# Rebuild every toolbox against freshly pulled base images (the FROM lines
+# are the single source of truth) and pull the pinned Compose service images.
 update:
-	@echo "Pulling selected base images..."
-	-@docker pull ubuntu:26.04
-	-@docker pull ubuntu:24.04
-	-@docker pull debian:trixie
-	-@docker pull alpine:3.22
-	-@docker pull python:3.14-slim
-	@$(MAKE) build
+	@echo "Rebuilding toolboxes with fresh base images..."
+	@$(MAKE) --no-print-directory build BUILD_FLAGS=--pull
+	@echo "Pulling pinned Compose service images..."
+	@docker compose $(COMPOSE_PROFILES) pull --ignore-buildable
 	@docker image prune -f
 
 list-toolboxes:

@@ -1,4 +1,4 @@
-FROM alpine:3.22
+FROM alpine:3.25
 
 RUN apk add --no-cache \
     bash zsh git curl wget ca-certificates openssh-client \

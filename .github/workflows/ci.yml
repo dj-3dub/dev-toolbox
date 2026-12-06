@@ -5,14 +5,19 @@ on:
     branches: [ main, master ]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     name: Lint Repository
     runs-on: ubuntu-latest
+    outputs:
+      toolboxes: ${{ steps.discover.outputs.toolboxes }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install lint tools
         run: |
@@ -20,10 +25,14 @@ jobs:
           sudo apt-get install -y shellcheck yamllint make
 
       - name: Validate Makefile
+        run: make makefile-check
+
+      - name: Validate Compose files
         run: |
-          make --dry-run help
-          make --dry-run preflight
-          make --dry-run build
+          cp .env.example .env
+          cp arcane/.env.example arcane/.env
+          docker compose --profile dev --profile monitoring --profile ci --profile dotnet config -q
+          (cd arcane && docker compose config -q)
 
       - name: ShellCheck
         run: |
@@ -33,80 +42,38 @@ jobs:
         run: |
           yamllint . || true
 
+      # Build every containers/<name>/Dockerfile, so new toolboxes are covered
+      # without editing this workflow.
+      - name: Discover toolboxes
+        id: discover
+        run: |
+          echo "toolboxes=$(ls containers/*/Dockerfile | cut -d/ -f2 | jq -Rcs 'split("\n")[:-1]')" >> "$GITHUB_OUTPUT"
+
   docker-build:
-    name: Build Toolbox Images
+    name: Build toolbox-${{ matrix.name }}
     runs-on: ubuntu-latest
     needs: lint
 
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - name: ubuntu
-            dockerfile: containers/ubuntu/Dockerfile
-            context: containers/ubuntu
-            image: toolbox-ubuntu
-
-          - name: debian
-            dockerfile: containers/debian/Dockerfile
-            context: containers/debian
-            image: toolbox-debian
-
-          - name: rocky
-            dockerfile: containers/rocky/Dockerfile
-            context: containers/rocky
-            image: toolbox-rocky
-
-          - name: kali
-            dockerfile: containers/kali/Dockerfile
-            context: containers/kali
-            image: toolbox-kali
-
-          - name: alpine
-            dockerfile: containers/alpine/Dockerfile
-            context: containers/alpine
-            image: toolbox-alpine
-
-          - name: python
-            dockerfile: containers/python/Dockerfile
-            context: containers/python
-            image: toolbox-python
-
-          - name: kubernetes
-            dockerfile: containers/kubernetes/Dockerfile
-            context: containers/kubernetes
-            image: toolbox-kubernetes
-
-          - name: monitoring
-            dockerfile: containers/monitoring/Dockerfile
-            context: containers/monitoring
-            image: toolbox-monitoring
-
-          - name: security
-            dockerfile: containers/security/Dockerfile
-            context: containers/security
-            image: toolbox-security
-
-          - name: oci
-            dockerfile: containers/oci/Dockerfile
-            context: containers/oci
-            image: toolbox-oci
+        name: ${{ fromJSON(needs.lint.outputs.toolboxes) }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Build image
         run: |
-          docker build \
-            -t ${{ matrix.image }}:ci \
-            -f ${{ matrix.dockerfile }} \
-            ${{ matrix.context }}
+          docker build --pull \
+            -t toolbox-${{ matrix.name }}:ci \
+            -f containers/${{ matrix.name }}/Dockerfile \
+            containers/${{ matrix.name }}
 
       - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ${{ matrix.image }}:ci
+          image-ref: toolbox-${{ matrix.name }}:ci
           format: table
           severity: CRITICAL,HIGH
           exit-code: 0

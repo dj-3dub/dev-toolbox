@@ -2,6 +2,8 @@
 FROM debian:trixie-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
+ARG TARGETARCH=amd64
+ARG TFLINT_VERSION=v0.66.0
 
 # 1. Install System Basics
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -14,16 +16,20 @@ RUN curl -fsSL https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/sh
     apt-get update && apt-get install -y terraform
 
 # 3. Install TFLint (Deep validation for AWS/Azure/GCP)
-RUN curl -s https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+# (upstream removed install_linux.sh; install the pinned release directly)
+RUN curl -fsSL -o /tmp/tflint.zip \
+    "https://github.com/terraform-linters/tflint/releases/download/${TFLINT_VERSION}/tflint_linux_${TARGETARCH}.zip" \
+    && unzip -o /tmp/tflint.zip -d /usr/local/bin \
+    && rm /tmp/tflint.zip
 
 # 4. Install tfsec (Security scanning)
-RUN curl -s https://raw.githubusercontent.com/aquasecurity/tfsec/master/scripts/install_linux.sh | bash
+RUN curl -fsSL https://raw.githubusercontent.com/aquasecurity/tfsec/master/scripts/install_linux.sh | bash
 
 # 5. Install Infracost (Cloud Cost Estimates)
 RUN curl -fsSL https://raw.githubusercontent.com/infracost/infracost/master/scripts/install.sh | sh
 
 # 6. Install TFSwitch (Version management)
-RUN curl -L https://raw.githubusercontent.com/warrensbox/terraform-switcher/release/install.sh | bash
+RUN curl -fsSL https://raw.githubusercontent.com/warrensbox/terraform-switcher/release/install.sh | bash
 
 WORKDIR /workspace
 CMD ["terraform", "--version"]

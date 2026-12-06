@@ -13,7 +13,7 @@ fi
 timestamp() { date --iso-8601=seconds 2>/dev/null || date; }
 
 echo "========================================="
-echo " 🔍 NETWORK TRIAGE REPORT: $TARGET:$PORT"
+echo "NETWORK TRIAGE REPORT: $TARGET:$PORT"
 echo "========================================="
 echo
 

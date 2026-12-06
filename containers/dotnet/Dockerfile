@@ -3,6 +3,9 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0
 ENV DEBIAN_FRONTEND=noninteractive
 ENV PATH="${PATH}:/root/.dotnet/tools"
 
+ARG TARGETARCH=amd64
+ARG YQ_VERSION=v4.54.3
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     git \
@@ -12,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     bash-completion \
     unzip \
-    && wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/bin/yq \
+    && wget "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/yq_linux_${TARGETARCH}" -O /usr/bin/yq \
     && chmod +x /usr/bin/yq \
     && dotnet tool install --global dotnet-trace \
     && dotnet tool install --global dotnet-counters \

@@ -6,24 +6,24 @@ The tool runs inside your `dev-rust` development container but works against any
 
 ---
 
-## 🚀 Features
+## Features
 
-### ✔ ICMP Ping  
+### ICMP Ping  
 Uses your system `ping` binary for reliable packet-level reachability checks.
 
-### ✔ TCP Port checks  
+### TCP Port checks  
 Quickly validate if commonly used ports (SSH, HTTP, HTTPS, custom ports) are open.
 
-### ✔ HTTP / HTTPS checks  
+### HTTP / HTTPS checks  
 Uses `curl` to return high-level service health (status codes, TLS status, etc.).
 
-### ✔ DNS lookup  
+### DNS lookup  
 Resolves hostnames → IP addresses using Rust’s built-in resolver.
 
-### ✔ Port scanning  
+### Port scanning  
 Scan a numerical range (e.g., ports 20 → 30).
 
-### ✔ Full health bundle (`check`)  
+### Full health bundle (`check`)  
 Runs the following in sequence:
 
 1. DNS lookup  
@@ -31,12 +31,12 @@ Runs the following in sequence:
 3. Common port checks (22, 80, 443)  
 4. HTTP & HTTPS status checks  
 
-### ✔ Lightweight + dependency-free  
+### Lightweight + dependency-free  
 No external crates like `reqwest` or `trust-dns` needed — just system tools and standard library.
 
 ---
 
-## 📦 Installation (Dev Container)
+## Installation (Dev Container)
 
 If you're using the Dev Containers workflow:
 

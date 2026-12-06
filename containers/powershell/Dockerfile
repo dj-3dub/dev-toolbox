@@ -2,7 +2,8 @@
 # PowerShell Automation Toolbox
 # ==============================
 
-FROM mcr.microsoft.com/dotnet/sdk:9.0
+# .NET 9 reached end of support Nov 2026; the 10.0 (LTS) SDK image includes pwsh
+FROM mcr.microsoft.com/dotnet/sdk:10.0
 
 ENV DEBIAN_FRONTEND=noninteractive
 

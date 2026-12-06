@@ -2,7 +2,8 @@
 # Rocky Linux 10 Toolbox (Stable)
 # ============================
 
-FROM rockylinux/rockylinux:10-ubi-init
+# Plain image, not -ubi-init: a toolbox shell does not need systemd as PID 1
+FROM rockylinux/rockylinux:10.3
 
 ENV LANG=en_US.UTF-8
 ENV LC_ALL=en_US.UTF-8
