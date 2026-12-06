@@ -31,7 +31,7 @@ async fn main() {
 
     let (tcp_result, http_result) = tokio::join!(tcp_future, http_future);
 
-    let route_result = check_route(addresses.first().copied());
+    let route_result = check_route(addresses.first().copied(), check_timeout);
 
     let mtr_result = if cli.no_mtr {
         CheckResult {

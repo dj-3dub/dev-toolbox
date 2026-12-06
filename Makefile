@@ -22,12 +22,18 @@ DEV_PROFILES := --profile dev --profile dotnet
 REPORTS_DIR := reports
 RUST_REPORTS_DIR := reports-rust
 
-TRIAGE_DIR := tools/net-triage-rs
-TRIAGE_BIN := $(TRIAGE_DIR)/target/release/net-triage
+# Rust tools share one Cargo workspace and target directory under tools/.
+TOOLS_DIR := tools
+TOOLS_TARGET := $(TOOLS_DIR)/target
+MUSL_TARGET := x86_64-unknown-linux-musl
+DIST_DIR := dist
+
+TRIAGE_DIR := $(TOOLS_DIR)/net-triage-rs
+TRIAGE_BIN := $(TOOLS_TARGET)/release/net-triage
 TRIAGE_PORT := $(or $(PORT),443)
 
 DOCTOR_DIR := tools/vm-doctor-rs
-DOCTOR_BIN := $(DOCTOR_DIR)/target/release/vm-doctor
+DOCTOR_BIN := $(TOOLS_TARGET)/release/vm-doctor
 DOCTOR_OUTDIR := $(or $(OUTDIR),$(RUST_REPORTS_DIR))
 
 COMMON_DOCKER_ARGS := \
@@ -38,8 +44,14 @@ COMMON_DOCKER_ARGS := \
 	-v "$(ROOT_DIR)":$(WORKDIR) \
 	-w $(WORKDIR)
 
-RUST_COMPOSE := docker compose --profile dev run --rm \
-	--entrypoint bash rust -lc
+# Rust targets run the toolbox-rust image directly rather than through
+# Compose, so they do not need .env (Compose validates every service).
+# The named volume caches downloaded crates between runs.
+RUST_IMAGE := toolbox-rust:latest
+RUST_RUN := docker run --rm \
+	-v "$(ROOT_DIR)":$(WORKDIR) -w $(WORKDIR) \
+	-v toolbox-cargo-registry:/root/.cargo/registry \
+	--entrypoint bash
 
 FIX_RUST_OWNERSHIP := sudo chown -R $(LOCAL_UID):$(LOCAL_GID)
 
@@ -74,7 +86,8 @@ define run_toolbox_background
 endef
 
 define rust_cmd
-	@$(RUST_COMPOSE) 'cd $(1) && $(2)'
+	@docker image inspect $(RUST_IMAGE) >/dev/null 2>&1 || $(MAKE) --no-print-directory _build-one BOX=rust
+	@$(RUST_RUN) $(RUST_IMAGE) -lc 'cd $(1) && $(2)'
 endef
 
 define require_target
@@ -93,7 +106,7 @@ endef
 	ubuntu debian rocky kali alpine python kubernetes monitoring-shell security oci \
 	kali-up kali-shell rocky-up rocky-shell python-up python-shell \
 	up-dev up-mon up-arcane up-all down rebuild ps logs \
-	tf-shell dotnet-shell go-shell rust-shell rust-check \
+	tf-shell dotnet-shell go-shell rust-shell rust-check tools-check tools-dist \
 	check lint shellcheck yaml-lint dockerfile-lint security-scan ci-local makefile-check \
 	doctor doctor-build doctor-run doctor-test doctor-clippy doctor-fmt doctor-check \
 	doctor-report doctor-json doctor-history doctor-diff doctor-clean doctor-install \
@@ -138,6 +151,10 @@ help:
 	@echo "  make triage-json TARGET=host"
 	@echo "  make triage-debug TARGET=host"
 	@echo "  make triage-check           Run fmt, Clippy, tests, and release build"
+	@echo ""
+	@echo "Rust Tools (workspace in tools/)"
+	@echo "  make tools-check            Run fmt, Clippy, and tests for every tool"
+	@echo "  make tools-dist             Build static musl binaries into dist/"
 	@echo ""
 	@echo "Toolbox Shells"
 	@echo "  make ubuntu | debian | rocky | kali | alpine"
@@ -324,12 +341,11 @@ go-shell:
 	@docker compose --profile dev run --rm --entrypoint bash go
 
 rust-shell:
-	@docker compose --profile dev run --rm \
-		--user $(LOCAL_UID):$(LOCAL_GID) \
-		--entrypoint bash rust
+	@docker image inspect $(RUST_IMAGE) >/dev/null 2>&1 || $(MAKE) --no-print-directory _build-one BOX=rust
+	@$(RUST_RUN) -it --user $(LOCAL_UID):$(LOCAL_GID) $(RUST_IMAGE)
 
 rust-check:
-	@$(RUST_COMPOSE) 'rustc --version && cargo --version && cargo audit --version && rustup target list --installed'
+	$(call rust_cmd,.,rustc --version && cargo --version && cargo audit --version && rustup target list --installed)
 
 # ----------------------------------------------------------
 # Health / observability
@@ -457,6 +473,26 @@ triage-debug:
 	$(call rust_cmd,$(TRIAGE_DIR),cargo run -- "$(TARGET)" --port "$(TRIAGE_PORT)")
 
 # ----------------------------------------------------------
+# Rust workspace
+# ----------------------------------------------------------
+
+tools-check:
+	$(call rust_cmd,$(TOOLS_DIR),cargo fmt --all -- --check && \
+		cargo clippy --workspace --all-targets --all-features --locked -- -D warnings && \
+		cargo test --workspace --locked)
+	@echo "Rust workspace validation passed"
+
+# Static binaries that run on any x86_64 Linux host (no glibc dependency).
+tools-dist:
+	$(call rust_cmd,$(TOOLS_DIR),cargo build --release --locked --target $(MUSL_TARGET))
+	@mkdir -p "$(DIST_DIR)"
+	@for bin in vm-doctor net-triage; do \
+		cp "$(TOOLS_TARGET)/$(MUSL_TARGET)/release/$$bin" "$(DIST_DIR)/$$bin-$(MUSL_TARGET)"; \
+	done
+	@cd "$(DIST_DIR)" && sha256sum *-$(MUSL_TARGET) > SHA256SUMS
+	@ls -lh "$(DIST_DIR)"
+
+# ----------------------------------------------------------
 # Quality / security
 # ----------------------------------------------------------
 
@@ -480,7 +516,8 @@ yaml-lint:
 dockerfile-lint:
 	@find containers -name Dockerfile -print0 | while IFS= read -r -d '' file; do \
 		echo "Linting $$file"; \
-		docker run --rm -i hadolint/hadolint < "$$file"; \
+		docker run --rm -i -v "$(ROOT_DIR)/.hadolint.yaml:/.hadolint.yaml:ro" \
+			hadolint/hadolint hadolint --config /.hadolint.yaml - < "$$file"; \
 	done
 
 security-scan:
@@ -503,6 +540,7 @@ makefile-check:
 	@$(MAKE) --dry-run build >/dev/null
 	@$(MAKE) --dry-run doctor-check >/dev/null
 	@$(MAKE) --dry-run triage-check >/dev/null
+	@$(MAKE) --dry-run tools-check >/dev/null
 	@$(MAKE) --dry-run prune >/dev/null
 	@echo "Makefile validation passed"
 
@@ -515,15 +553,10 @@ clean: clean-rust clean-reports clean-temp
 
 clean-rust:
 	@echo "Cleaning Rust build artifacts..."
-	@if [ -d "$(TRIAGE_DIR)" ]; then \
-		docker compose --profile dev run --rm --entrypoint bash rust -lc 'cd $(TRIAGE_DIR) && cargo clean'; \
-	fi
-	@if [ -d "$(DOCTOR_DIR)" ]; then \
-		docker compose --profile dev run --rm --entrypoint bash rust -lc 'cd $(DOCTOR_DIR) && cargo clean'; \
-	fi
+	$(call rust_cmd,$(TOOLS_DIR),cargo clean)
 	@echo "Wiping lingering root-owned target directories..."
-	@docker compose --profile dev run --rm -v "$(CURDIR):/workspace" --entrypoint bash rust -lc \
-		'find /workspace -type d -name "target" -prune -exec rm -rf {} +'
+	$(call rust_cmd,.,find . -type d -name target -prune -exec rm -rf {} +)
+	@rm -rf "$(DIST_DIR)"
 
 clean-reports:
 	@echo "Cleaning test reports..."

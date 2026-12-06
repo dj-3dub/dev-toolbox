@@ -51,17 +51,12 @@ jobs:
           echo "toolboxes=$(ls containers/*/Dockerfile | cut -d/ -f2 | jq -Rcs 'split("\n")[:-1]')" >> "$GITHUB_OUTPUT"
 
   rust:
-    name: Rust ${{ matrix.tool }}
+    name: Rust workspace
     runs-on: ubuntu-latest
-
-    strategy:
-      fail-fast: false
-      matrix:
-        tool: [vm-doctor-rs, net-triage-rs]
 
     defaults:
       run:
-        working-directory: tools/${{ matrix.tool }}
+        working-directory: tools
 
     steps:
       - name: Checkout
@@ -75,16 +70,16 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: tools/${{ matrix.tool }}
+          workspaces: tools
 
       - name: Format
         run: cargo fmt --all -- --check
 
       - name: Clippy
-        run: cargo clippy --all-targets --all-features --locked -- -D warnings
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
       - name: Test
-        run: cargo test --locked
+        run: cargo test --workspace --locked
 
   docker-build:
     name: Build toolbox-${{ matrix.name }}

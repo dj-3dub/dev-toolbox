@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["toolbox-core", "vm-doctor-rs", "net-triage-rs"]
+
+[workspace.package]
+version = "0.2.0"
+edition = "2024"
+repository = "https://github.com/dj-3dub/dev-toolbox"
+
+[workspace.dependencies]
+toolbox-core = { path = "toolbox-core" }
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+libc = "0.2"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+
+# Small, static binaries for copying onto hosts.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

@@ -86,7 +86,6 @@ pub const DOCKER_CHECKS: &[(&str, &str)] = &[
         "docker images -f dangling=true --format 'table {{.Repository}}\\t{{.Tag}}\\t{{.ID}}\\t{{.Size}}'",
     ),
     ("docker_dangling_vols", "docker volume ls -f dangling=true"),
-    ("docker_prune_candidate", "docker system df -v"),
 ];
 
 pub fn collect(

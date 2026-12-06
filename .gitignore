@@ -6,6 +6,7 @@ reports-rust/
 
 # Rust build artifacts
 **/target/
+dist/
 
 # Backup files
 *.bak
