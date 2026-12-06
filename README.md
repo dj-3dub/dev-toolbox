@@ -239,18 +239,49 @@ Typical workflows include:
 
 Built-in monitoring tooling supports:
 
-* Prometheus
-* Grafana
-* Loki
-* Alloy
-* Node Exporter
-* cAdvisor
+* Prometheus — metrics and alert rules
+* Alertmanager — alert routing
+* Grafana — dashboards (Node Exporter, cAdvisor, VM Doctor) and alert views
+* Loki + Alloy — Docker container logs (`job="docker"`) and the host's systemd journal (`job="systemd-journal"`, labelled by `unit` and `level`)
+* Node Exporter — host metrics, plus vm-doctor's health metrics
+* cAdvisor — container metrics
 
-The repository also contains complete monitoring configuration under:
+```bash
+make up-mon             # start the stack
+make monitoring-check   # validate every config and run the alert rule tests
+make mon-reload         # apply config/rule edits without restarting
+```
 
-```
-monitoring/
-```
+| UI | URL |
+| --- | --- |
+| Grafana | http://localhost:3000 |
+| Prometheus | http://localhost:9091 |
+| Alertmanager | http://localhost:9093 |
+
+Prometheus also scrapes Alertmanager, Loki, Alloy, Grafana and itself, so a broken component raises an alert instead of leaving a silent gap.
+
+## Alerts
+
+Rules live in `monitoring/prometheus/rules/`, with unit tests in `monitoring/prometheus/tests/` (run in CI).
+
+| Alert | Severity | Fires when |
+| --- | --- | --- |
+| TargetDown | critical | a scrape target is unreachable for 5m |
+| HostDiskAlmostFull | critical | a writable filesystem has < 10% free for 5m |
+| HostDiskFillingUp | warning | < 25% free and the 6h trend fills it within 24h |
+| HostMemoryLow | warning | < 10% memory available for 10m |
+| HostOomKill | warning | the kernel OOM-killed a process |
+| HostHighLoad | warning | 15m load > 2x CPU count for 30m |
+| ContainerOomKilled | warning | a container was OOM-killed |
+| VMDoctorFailFinding | warning | vm-doctor reported a FAIL finding |
+| VMDoctorHealthScoreLow | warning | vm-doctor health score < 60 |
+| VMDoctorRunMissed | warning | no vm-doctor run for 50h |
+| VMDoctorCheckTimedOut | info | a vm-doctor check timed out |
+| Prometheus/Alertmanager config, rule and notification failures | warning | the alerting pipeline itself is broken |
+
+Out of the box, alerts are visible in Alertmanager and Grafana but not sent anywhere. To be notified, add an integration (webhook, ntfy, email, Slack, …) to the `default` receiver in `monitoring/alertmanager/alertmanager.yml`; the file has an example. Keep secrets in files outside git (`*_file:` settings), not in the YAML.
+
+`VMDoctorRunMissed` also fires on hosts where vm-doctor only runs by hand (`make doctor-run`); use `make doctor-install-timer` there, or silence it in Alertmanager.
 
 ---
 

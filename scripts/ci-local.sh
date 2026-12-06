@@ -10,5 +10,6 @@ make build
 
 make lint
 make tools-check
+make monitoring-check
 
 echo "Local CI checks complete"
