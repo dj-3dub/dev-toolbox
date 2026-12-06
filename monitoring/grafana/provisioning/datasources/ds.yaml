@@ -11,3 +11,11 @@ datasources:
     type: loki
     access: proxy
     url: http://monitoring-loki:3100
+
+  - name: Alertmanager
+    type: alertmanager
+    access: proxy
+    url: http://monitoring-alertmanager:9093
+    jsonData:
+      implementation: prometheus
+      handleGrafanaManagedAlerts: false

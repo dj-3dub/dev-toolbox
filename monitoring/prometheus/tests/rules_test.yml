@@ -1,0 +1,232 @@
+# Unit tests for the alert rules: make monitoring-check
+rule_files:
+  - ../rules/vm-doctor.yml
+  - ../rules/host.yml
+  - ../rules/stack.yml
+
+evaluation_interval: 1m
+
+tests:
+  # --- vm-doctor ------------------------------------------------------------
+  - name: FAIL findings alert; WARN findings do not
+    interval: 1m
+    input_series:
+      - series: 'vm_doctor_finding_severity{target="web01",category="docker",name="build_cache",severity="fail"}'
+        values: '3x10'
+      - series: 'vm_doctor_finding_severity{target="web01",category="cleanup",name="unused_volumes",severity="warn"}'
+        values: '2x10'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: VMDoctorFailFinding
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              target: web01
+              category: docker
+              name: build_cache
+            exp_annotations:
+              summary: "web01: vm-doctor FAIL in docker/build_cache"
+              description: >-
+                The latest vm-doctor run on web01 reported FAIL for
+                docker/build_cache. See the Recommendation in the newest report
+                (make doctor-report) or the VM Doctor dashboard.
+
+  - name: health score threshold is strict
+    interval: 1m
+    input_series:
+      - series: 'vm_doctor_health_score{target="ok"}'
+        values: '60x5'
+      - series: 'vm_doctor_health_score{target="bad"}'
+        values: '55x5'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: VMDoctorHealthScoreLow
+        exp_alerts:
+          - exp_labels: {severity: warning, target: bad}
+            exp_annotations:
+              summary: "bad: vm-doctor health score is 55"
+              description: >-
+                Health score below 60 means several WARN/FAIL findings at once
+                (WARN costs 5 points, FAIL 15). Review the VM Doctor dashboard.
+
+  - name: missed runs alert after 50h, not before
+    # promtool starts at Unix time 0, so time() equals the evaluation time.
+    interval: 1h
+    input_series:
+      - series: 'vm_doctor_last_run_timestamp_seconds{target="web01"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 49h
+        alertname: VMDoctorRunMissed
+        exp_alerts: []
+      - eval_time: 51h
+        alertname: VMDoctorRunMissed
+        exp_alerts:
+          - exp_labels: {severity: warning, target: web01}
+            exp_annotations:
+              summary: "web01: vm-doctor has not run for 2d 3h 0m 0s"
+              description: >-
+                The metrics are stale, so other vm-doctor alerts cannot fire.
+                Check `systemctl status vm-doctor.timer vm-doctor.service`.
+
+  - name: timed-out checks raise an info alert
+    interval: 1m
+    input_series:
+      - series: 'vm_doctor_check_exit_code{target="web01",group="docker",check="docker_df"}'
+        values: '124x5'
+      - series: 'vm_doctor_check_exit_code{target="web01",group="system",check="df"}'
+        values: '1x5'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: VMDoctorCheckTimedOut
+        exp_alerts:
+          - exp_labels: {severity: info, target: web01, group: docker, check: docker_df}
+            exp_annotations:
+              summary: "web01: vm-doctor check docker_df timed out"
+              description: >-
+                Findings that depend on docker/docker_df are missing. Raise
+                --timeout or find out why the command is slow.
+
+  # --- host -----------------------------------------------------------------
+  - name: almost-full disk alerts only for writable, real filesystems
+    interval: 1m
+    input_series:
+      # 5% free, writable -> alert
+      - series: 'node_filesystem_avail_bytes{instance="h1",device="/dev/sda1",mountpoint="/",fstype="ext4"}'
+        values: '5x10'
+      - series: 'node_filesystem_size_bytes{instance="h1",device="/dev/sda1",mountpoint="/",fstype="ext4"}'
+        values: '100x10'
+      - series: 'node_filesystem_readonly{instance="h1",device="/dev/sda1",mountpoint="/",fstype="ext4"}'
+        values: '0x10'
+      # 5% free but read-only (e.g. a mounted ISO) -> no alert
+      - series: 'node_filesystem_avail_bytes{instance="h1",device="/dev/sr0",mountpoint="/media",fstype="iso9660"}'
+        values: '5x10'
+      - series: 'node_filesystem_size_bytes{instance="h1",device="/dev/sr0",mountpoint="/media",fstype="iso9660"}'
+        values: '100x10'
+      - series: 'node_filesystem_readonly{instance="h1",device="/dev/sr0",mountpoint="/media",fstype="iso9660"}'
+        values: '1x10'
+      # tmpfs -> no alert
+      - series: 'node_filesystem_avail_bytes{instance="h1",device="tmpfs",mountpoint="/run",fstype="tmpfs"}'
+        values: '1x10'
+      - series: 'node_filesystem_size_bytes{instance="h1",device="tmpfs",mountpoint="/run",fstype="tmpfs"}'
+        values: '100x10'
+      - series: 'node_filesystem_readonly{instance="h1",device="tmpfs",mountpoint="/run",fstype="tmpfs"}'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: HostDiskAlmostFull
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: HostDiskAlmostFull
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              instance: h1
+              device: /dev/sda1
+              mountpoint: /
+              fstype: ext4
+            exp_annotations:
+              summary: "h1: / has 5% free"
+              description: >-
+                Less than 10% free on / (/dev/sda1). Run vm-doctor for the
+                biggest directories, files, logs and caches.
+
+  - name: disk filling up needs both low space and a downward trend
+    interval: 1m
+    input_series:
+      # 20% free, losing 0.2 units / min (288/day): empty within a day -> alert
+      - series: 'node_filesystem_avail_bytes{instance="h1",device="/dev/sda1",mountpoint="/",fstype="ext4"}'
+        values: '200-0.2x500'
+      - series: 'node_filesystem_size_bytes{instance="h1",device="/dev/sda1",mountpoint="/",fstype="ext4"}'
+        values: '1000x500'
+      - series: 'node_filesystem_readonly{instance="h1",device="/dev/sda1",mountpoint="/",fstype="ext4"}'
+        values: '0x500'
+      # 15% free but flat -> no alert
+      - series: 'node_filesystem_avail_bytes{instance="h1",device="/dev/sdb1",mountpoint="/data",fstype="ext4"}'
+        values: '150x500'
+      - series: 'node_filesystem_size_bytes{instance="h1",device="/dev/sdb1",mountpoint="/data",fstype="ext4"}'
+        values: '1000x500'
+      - series: 'node_filesystem_readonly{instance="h1",device="/dev/sdb1",mountpoint="/data",fstype="ext4"}'
+        values: '0x500'
+    alert_rule_test:
+      - eval_time: 8h
+        alertname: HostDiskFillingUp
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: h1
+              device: /dev/sda1
+              mountpoint: /
+              fstype: ext4
+            exp_annotations:
+              summary: "h1: / will fill within 24h"
+              description: >-
+                At the rate of the last 6h, / runs out of space within a day.
+                Find what is writing before it is full.
+
+  - name: high load is relative to CPU count
+    interval: 1m
+    input_series:
+      # 4 CPUs, load 10 -> 2.5x -> alert after 30m
+      - series: 'node_load15{instance="h1"}'
+        values: '10x40'
+      - series: 'node_cpu_seconds_total{instance="h1",cpu="0",mode="idle"}'
+        values: '0+1x40'
+      - series: 'node_cpu_seconds_total{instance="h1",cpu="1",mode="idle"}'
+        values: '0+1x40'
+      - series: 'node_cpu_seconds_total{instance="h1",cpu="2",mode="idle"}'
+        values: '0+1x40'
+      - series: 'node_cpu_seconds_total{instance="h1",cpu="3",mode="idle"}'
+        values: '0+1x40'
+      # 1 CPU, load 1.5 -> 1.5x, under the threshold -> no alert
+      - series: 'node_load15{instance="small"}'
+        values: '1.5x40'
+      - series: 'node_cpu_seconds_total{instance="small",cpu="0",mode="idle"}'
+        values: '0+1x40'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: HostHighLoad
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: h1}
+            exp_annotations:
+              summary: "h1: 15m load is 2.5x the CPU count"
+              description: >-
+                Sustained load above twice the number of CPUs. Look for CPU or
+                I/O saturation with `top` / `vmstat 1` / `iostat -x 1`.
+
+  - name: OOM kills alert
+    interval: 1m
+    input_series:
+      - series: 'node_vmstat_oom_kill{instance="h1"}'
+        values: '0 0 0 1 1 1'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: HostOomKill
+        exp_alerts:
+          - exp_labels: {severity: warning, instance: h1}
+            exp_annotations:
+              summary: "h1: the kernel OOM-killed a process"
+              description: >-
+                Find the victim with `journalctl -k | grep -i 'killed process'`.
+
+  # --- monitoring stack -----------------------------------------------------
+  - name: targets must be down for 5 minutes
+    interval: 1m
+    input_series:
+      - series: 'up{job="loki",instance="loki:3100"}'
+        values: '1 1 0 0 0 0 0 0 0 0'
+      - series: 'up{job="grafana",instance="grafana:3000"}'
+        values: '1 0 0 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: TargetDown
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: TargetDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: loki, instance: "loki:3100"}
+            exp_annotations:
+              summary: "loki (loki:3100) is down"
+              description: >-
+                Prometheus has not been able to scrape loki:3100 for 5 minutes,
+                so its metrics and alerts are missing.

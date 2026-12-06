@@ -40,6 +40,9 @@ jobs:
       - name: YAML lint
         run: make yaml-lint
 
+      - name: Monitoring config and alert rule tests
+        run: make monitoring-check
+
       - name: Python syntax
         run: python3 -m py_compile scripts/vm_doctor.py
 
