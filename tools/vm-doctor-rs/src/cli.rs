@@ -16,6 +16,11 @@ pub struct Cli {
     #[arg(long, default_value = "reports-rust")]
     pub outdir: PathBuf,
 
+    /// Per-command timeout in seconds; slow checks are killed and reported
+    /// with rc=124.
+    #[arg(long, default_value_t = 60, value_parser = clap::value_parser!(u64).range(1..))]
+    pub timeout: u64,
+
     /// Compare the newest two JSON reports for one target and exit.
     /// Defaults to the target of the most recent report.
     #[arg(long)]

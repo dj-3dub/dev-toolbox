@@ -1,9 +1,8 @@
 use crate::models::{CheckResult, Status};
-use std::{net::IpAddr, process::Command, time::Instant};
+use std::{net::IpAddr, time::Duration};
+use toolbox_core::exec;
 
-pub fn check_route(address: Option<IpAddr>) -> CheckResult {
-    let started = Instant::now();
-
+pub fn check_route(address: Option<IpAddr>, check_timeout: Duration) -> CheckResult {
     let Some(address) = address else {
         return CheckResult {
             check: "route".into(),
@@ -13,28 +12,26 @@ pub fn check_route(address: Option<IpAddr>) -> CheckResult {
         };
     };
 
-    match Command::new("ip")
-        .args(["route", "get", &address.to_string()])
-        .output()
-    {
-        Ok(output) if output.status.success() => CheckResult {
-            check: "route".into(),
-            status: Status::Pass,
-            duration_ms: started.elapsed().as_millis(),
-            message: String::from_utf8_lossy(&output.stdout).trim().to_string(),
-        },
-
+    match exec::run("ip", &["route", "get", &address.to_string()], check_timeout) {
         Ok(output) => CheckResult {
             check: "route".into(),
-            status: Status::Warn,
-            duration_ms: started.elapsed().as_millis(),
-            message: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+            status: if output.success() {
+                Status::Pass
+            } else {
+                Status::Warn
+            },
+            duration_ms: output.duration.as_millis(),
+            message: if output.success() {
+                output.stdout.trim().to_string()
+            } else {
+                output.stderr.trim().to_string()
+            },
         },
 
         Err(error) => CheckResult {
             check: "route".into(),
             status: Status::Skip,
-            duration_ms: started.elapsed().as_millis(),
+            duration_ms: 0,
             message: format!("Unable to execute ip: {error}"),
         },
     }

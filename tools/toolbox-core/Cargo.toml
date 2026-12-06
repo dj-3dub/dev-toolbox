@@ -1,0 +1,10 @@
+[package]
+name = "toolbox-core"
+description = "Shared building blocks for the Dev Toolbox CLI tools"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+libc.workspace = true

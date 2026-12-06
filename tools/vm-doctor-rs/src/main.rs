@@ -15,7 +15,7 @@ use cli::Cli;
 use docker::docker_health_summary;
 use executor::Executor;
 use models::{DoctorReport, Metadata, Severity};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, time::Duration};
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
@@ -24,7 +24,7 @@ fn main() -> Result<()> {
         return compare::compare_latest_reports(&cli.outdir, cli.host.as_deref());
     }
 
-    let executor = Executor::new(cli.host.clone());
+    let executor = Executor::new(cli.host.clone(), Duration::from_secs(cli.timeout));
 
     let os_result = executor.run(". /etc/os-release 2>/dev/null && echo ${ID:-unknown}")?;
 
