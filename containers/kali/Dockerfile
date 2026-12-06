@@ -18,7 +18,7 @@ RUN if [ -n "${APT_PROXY}" ]; then \
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       ca-certificates locales bash-completion curl wget git jq vim nano tmux less unzip zip gnupg \
-      python3 python3-pip python3-venv ruby-full openjdk-11-jre-headless \
+      python3 python3-pip python3-venv ruby-full default-jre-headless \
       lsof procps psmisc iproute2 iputils-ping dnsutils net-tools netcat-openbsd \
       lsb-release \
     && sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen && locale-gen \

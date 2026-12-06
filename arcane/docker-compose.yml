@@ -1,26 +1,23 @@
-# arcane Docker Compose Configuration
-# Generated at 12/30/2025, 5:23:41 PM
+# Arcane — standalone stack (run from this directory: docker compose up -d)
+# Secrets live in ./.env (git-ignored); see .env.example.
+#
+# v3 moved the image from ghcr.io/getarcaneapp/arcane to .../manager and
+# renamed all settings to ARCANE_*. Back up the arcane-data volume before
+# upgrading from v2.
 
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/arcane:latest
+    image: ghcr.io/getarcaneapp/manager:v3.2.1
     container_name: arcane
     restart: unless-stopped
     ports:
-      - 3552:3552
+      - "3552:3552"
     volumes:
-      - /run/user/1000/docker.sock:/var/run/docker.sock
+      # Rootless Docker: set DOCKER_SOCK=/run/user/1000/docker.sock in .env
+      - ${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock
       - arcane-data:/app/data
-    environment:
-      - APP_URL=http://192.168.2.70:3552
-      - PUID=1000
-      - PGID=1000
-      - ENCRYPTION_KEY=e3cccfd3e5692004d0edb625177cc0cf668bbdaa5836078a858b1528ef0f5d6e
-      - JWT_SECRET=a44cfb52afc929050ae5607584dd504d903fc9bdfcd37c7c095199d1f9979597
-      - LOG_LEVEL=info
-      - LOG_JSON=false
-      - OIDC_ENABLED=false
-      - DATABASE_URL=file:data/arcane.db?_pragma=journal_mode(WAL)&_pragma=busy_timeout(2500)&_txlock=immediate
+    env_file:
+      - ./.env
 
 volumes:
   arcane-data:

@@ -2,13 +2,13 @@
   <img src="assets/banner.png" alt="Dev Toolbox Banner" width="100%">
 </p>
 
-# 🏗️ Architecture
+# Architecture
 
 <p align="center">
   <img src="assets/architecture.png" alt="Dev Toolbox Architecture" width="100%">
 </p>
 
-# 🚀 Overview
+# Overview
 
 Dev Toolbox is a **containerized Platform Engineering workstation** that provides fast, reproducible environments for infrastructure engineering.
 
@@ -28,7 +28,7 @@ Every toolbox is isolated, disposable, version-controlled, and reproducible.
 
 ---
 
-# 🎯 Vision
+# Vision
 
 Infrastructure problems should never begin with:
 
@@ -49,7 +49,7 @@ while improving consistency across every engineering workflow.
 
 ---
 
-# 🚑 The Problem
+# The Problem
 
 Engineering teams commonly encounter:
 
@@ -64,7 +64,7 @@ Every minute spent preparing an environment is a minute not spent solving the pr
 
 ---
 
-# 💡 The Solution
+# The Solution
 
 Dev Toolbox provides a collection of specialized engineering environments that launch instantly through a single interface.
 
@@ -85,7 +85,7 @@ All environments are managed through a unified Makefile that acts as the control
 
 ---
 
-# 🧰 Available Toolboxes
+# Available Toolboxes
 
 | Toolbox     | Purpose                                         |
 | ----------- | ----------------------------------------------- |
@@ -108,7 +108,14 @@ All environments are managed through a unified Makefile that acts as the control
 
 ---
 
-# 🚀 Quick Start
+# Quick Start
+
+Create your local secrets files (both are git-ignored), then set real values:
+
+```bash
+cp .env.example .env
+cp arcane/.env.example arcane/.env
+```
 
 Verify your environment:
 
@@ -148,7 +155,7 @@ make kubernetes
 
 ---
 
-# 🐚 Toolbox Commands
+# Toolbox Commands
 
 ## Interactive Toolboxes
 
@@ -182,7 +189,7 @@ make rocky-shell
 
 ---
 
-# ☁️ Infrastructure Automation
+# Infrastructure Automation
 
 The Python toolbox includes a modern automation stack for infrastructure engineering.
 
@@ -213,7 +220,7 @@ This environment is intended for:
 
 ---
 
-# ☸️ Kubernetes Operations
+# Kubernetes Operations
 
 The Kubernetes toolbox provides a dedicated environment for cluster administration.
 
@@ -228,7 +235,7 @@ Typical workflows include:
 
 ---
 
-# 📊 Monitoring & Observability
+# Monitoring & Observability
 
 Built-in monitoring tooling supports:
 
@@ -247,7 +254,7 @@ monitoring/
 
 ---
 
-# 🛡️ Security
+# Security
 
 The Security toolbox provides:
 
@@ -264,7 +271,7 @@ Typical workflows include:
 
 ---
 
-# 📦 OCI & Container Operations
+# OCI & Container Operations
 
 The OCI toolbox includes:
 
@@ -278,7 +285,7 @@ This environment focuses on modern container registry operations beyond Docker.
 
 ---
 
-# 🚑 Incident Response
+# Incident Response
 
 Network troubleshooting is built into the platform.
 
@@ -303,7 +310,7 @@ The goal is to reduce Mean Time To Isolation (MTTI) before deeper troubleshootin
 
 ---
 
-# 🧑‍⚕️ Platform Diagnostics
+# Platform Diagnostics
 
 Dev Toolbox includes an internal diagnostics utility.
 
@@ -326,7 +333,7 @@ These workflows validate:
 
 ---
 
-# ⚙️ Continuous Integration
+# Continuous Integration
 
 The repository includes automated validation through GitHub Actions.
 
@@ -346,7 +353,7 @@ Validation includes:
 
 ---
 
-# 🏗️ Dynamic Toolbox Discovery
+# Dynamic Toolbox Discovery
 
 The Makefile automatically discovers every toolbox located under:
 
@@ -364,7 +371,7 @@ No additional build logic is required.
 
 ---
 
-# 📁 Repository Layout
+# Repository Layout
 
 ```
 .
@@ -399,7 +406,7 @@ No additional build logic is required.
 
 ---
 
-# 🧠 Design Principles
+# Design Principles
 
 The project follows several guiding principles.
 
@@ -429,7 +436,7 @@ Every toolbox has a clearly defined purpose and can evolve independently.
 
 ---
 
-# 🛣️ Roadmap
+# Roadmap
 
 ## Phase 1
 
@@ -440,7 +447,7 @@ Every toolbox has a clearly defined purpose and can evolve independently.
 * Monitoring toolbox
 * Security toolbox
 
-✅ Complete
+Complete
 
 ## Phase 2
 
@@ -451,7 +458,7 @@ Every toolbox has a clearly defined purpose and can evolve independently.
 * Security scanning
 * Versioning
 
-✅ Complete
+Complete
 
 ## Phase 3
 
@@ -461,11 +468,11 @@ Every toolbox has a clearly defined purpose and can evolve independently.
 * Usage guides
 * Project branding
 
-🚧 In Progress
+In Progress
 
 ---
 
-# 💬 Final Thought
+# Final Thought
 
 Dev Toolbox reflects a shift in modern infrastructure engineering.
 
@@ -477,7 +484,7 @@ The objective is simple:
 
 ---
 
-# 👨‍💻 Author
+# Author
 
 **Tim Heverin**
 
