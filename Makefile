@@ -35,6 +35,8 @@ TRIAGE_PORT := $(or $(PORT),443)
 DOCTOR_DIR := tools/vm-doctor-rs
 DOCTOR_BIN := $(TOOLS_TARGET)/release/vm-doctor
 DOCTOR_OUTDIR := $(or $(OUTDIR),$(RUST_REPORTS_DIR))
+# node-exporter's textfile collector reads this directory (make up-mon).
+DOCTOR_TEXTFILE := monitoring/node-exporter/textfile/vm_doctor.prom
 
 COMMON_DOCKER_ARGS := \
 	--privileged \
@@ -109,7 +111,7 @@ endef
 	tf-shell dotnet-shell go-shell rust-shell rust-check tools-check tools-dist \
 	check lint shellcheck yaml-lint dockerfile-lint security-scan ci-local makefile-check \
 	doctor doctor-build doctor-run doctor-test doctor-clippy doctor-fmt doctor-check \
-	doctor-report doctor-json doctor-history doctor-diff doctor-clean doctor-install \
+	doctor-report doctor-json doctor-history doctor-diff doctor-clean doctor-install doctor-install-timer \
 	doctor-legacy-fix doctor-legacy-docker-cache \
 	triage triage-build triage-run triage-test triage-clippy triage-fmt triage-check \
 	triage-debug triage-json \
@@ -145,6 +147,7 @@ help:
 	@echo "  make doctor-diff [HOST=h]   Compare the two newest reports for one host"
 	@echo "  make doctor-clean           Remove generated doctor reports"
 	@echo "  make doctor-install         Install binary to /usr/local/bin"
+	@echo "  make doctor-install-timer   Install binary + daily systemd timer (metrics for node-exporter)"
 	@echo ""
 	@echo "Network Triage"
 	@echo "  make triage TARGET=host     Build and run network triage"
@@ -378,7 +381,7 @@ doctor-run:
 		echo "VM Doctor binary not found. Run: make doctor-build"; \
 		exit 1; \
 	fi
-	@sudo ./$(DOCTOR_BIN) --outdir $(DOCTOR_OUTDIR)
+	@sudo ./$(DOCTOR_BIN) --outdir $(DOCTOR_OUTDIR) --textfile $(DOCTOR_TEXTFILE)
 
 doctor-diff:
 	@if [ ! -x "$(DOCTOR_BIN)" ]; then \
@@ -431,6 +434,12 @@ doctor-clean:
 doctor-install: doctor-build
 	@sudo install -m 0755 "$(DOCTOR_BIN)" /usr/local/bin/vm-doctor
 	@echo "Installed /usr/local/bin/vm-doctor"
+
+doctor-install-timer: doctor-install
+	@sudo install -m 0644 $(DOCTOR_DIR)/contrib/vm-doctor.service $(DOCTOR_DIR)/contrib/vm-doctor.timer /etc/systemd/system/
+	@sudo systemctl daemon-reload
+	@sudo systemctl enable --now vm-doctor.timer
+	@systemctl list-timers vm-doctor.timer --no-pager
 
 doctor-legacy-fix:
 	@./bin/vm-doctor --fix
