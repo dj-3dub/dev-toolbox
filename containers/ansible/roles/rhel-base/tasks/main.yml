@@ -26,5 +26,5 @@
   ansible.builtin.user:
     name: tim
     groups: wheel
-    append: yes
+    append: true
     shell: /bin/bash

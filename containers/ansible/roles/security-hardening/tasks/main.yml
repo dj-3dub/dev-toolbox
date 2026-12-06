@@ -17,7 +17,7 @@
     regexp: '^#?PermitRootLogin'
     line: 'PermitRootLogin no'
     state: present
-    backrefs: yes
+    backrefs: true
   notify: Restart sshd
 
 # Flip 'false' to 'true' only when you're 100% sure key auth works everywhere.
@@ -27,6 +27,6 @@
     regexp: '^#?PasswordAuthentication'
     line: 'PasswordAuthentication no'
     state: present
-    backrefs: yes
+    backrefs: true
   notify: Restart sshd
   when: false

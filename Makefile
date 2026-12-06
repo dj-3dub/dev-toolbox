@@ -16,8 +16,8 @@ LOCAL_GID := $(shell id -g)
 TOOLBOX_DIRS := $(sort $(dir $(wildcard containers/*/Dockerfile)))
 TOOLBOXES := $(patsubst containers/%/,%,$(TOOLBOX_DIRS))
 
-COMPOSE_PROFILES := --profile dev --profile monitoring --profile ci --profile dotnet --profile terraform
-DEV_PROFILES := --profile dev --profile dotnet --profile terraform
+COMPOSE_PROFILES := --profile dev --profile monitoring --profile ci --profile dotnet
+DEV_PROFILES := --profile dev --profile dotnet
 
 REPORTS_DIR := reports
 RUST_REPORTS_DIR := reports-rust
@@ -96,7 +96,7 @@ endef
 	tf-shell dotnet-shell go-shell rust-shell rust-check \
 	check lint shellcheck yaml-lint dockerfile-lint security-scan ci-local makefile-check \
 	doctor doctor-build doctor-run doctor-test doctor-clippy doctor-fmt doctor-check \
-	doctor-report doctor-json doctor-history doctor-clean doctor-install \
+	doctor-report doctor-json doctor-history doctor-diff doctor-clean doctor-install \
 	doctor-legacy-fix doctor-legacy-docker-cache \
 	triage triage-build triage-run triage-test triage-clippy triage-fmt triage-check \
 	triage-debug triage-json \
@@ -129,6 +129,7 @@ help:
 	@echo "  make doctor-report          Open newest text report"
 	@echo "  make doctor-json            Print newest JSON report"
 	@echo "  make doctor-history         List recent reports"
+	@echo "  make doctor-diff [HOST=h]   Compare the two newest reports for one host"
 	@echo "  make doctor-clean           Remove generated doctor reports"
 	@echo "  make doctor-install         Install binary to /usr/local/bin"
 	@echo ""
@@ -368,7 +369,7 @@ doctor-diff:
 		echo "VM Doctor binary not found; building it first..."; \
 		$(MAKE) doctor-build; \
 	fi
-	@$(DOCTOR_BIN) --compare --outdir "$(DOCTOR_OUTDIR)"
+	@$(DOCTOR_BIN) --compare --outdir "$(DOCTOR_OUTDIR)" $(if $(HOST),--host "$(HOST)")
 
 doctor-test:
 	$(call rust_cmd,$(DOCTOR_DIR),cargo test)
@@ -464,7 +465,7 @@ lint: shellcheck yaml-lint
 
 shellcheck:
 	@if command -v shellcheck >/dev/null 2>&1; then \
-		find bin scripts -type f -print0 2>/dev/null | xargs -0 -r shellcheck; \
+		grep -rlE '^#!.*\b(ba|da|z)?sh\b' bin scripts | xargs -r shellcheck; \
 	else \
 		echo "shellcheck is not installed; skipping"; \
 	fi
@@ -556,4 +557,5 @@ nuke:
 		docker compose $(COMPOSE_PROFILES) down --volumes --remove-orphans; \
 	else \
 		echo "Aborted"; \
+		exit 1; \
 	fi

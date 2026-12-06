@@ -22,3 +22,6 @@ containers/wireshark/config/*
 !containers/wireshark/config/.Xresources
 !containers/wireshark/config/.xsettingsd
 !containers/wireshark/config/.keep
+
+# Python bytecode
+__pycache__/

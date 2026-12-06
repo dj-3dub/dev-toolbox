@@ -1,26 +1,28 @@
 {
-  "name": "DevOps Toolbox",
-  "dockerFile": "Dockerfile",
-  "context": "..",
-  "workspaceFolder": "/workspaces/dev-toolbox",
-  "remoteUser": "vscode",
+  "name": "Dev Toolbox",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
 
-  "mounts": [
-    "source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"
-  ],
+  // Toolchains for the tools/ projects, plus the host Docker daemon so
+  // `make build`, `make up-*` and the toolbox shells work from inside.
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {},
+    "ghcr.io/devcontainers/features/rust:1": {},
+    "ghcr.io/devcontainers/features/python:1": {}
+  },
+
+  "remoteUser": "vscode",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck yamllint mtr-tiny",
 
   "customizations": {
     "vscode": {
       "extensions": [
+        "rust-lang.rust-analyzer",
         "ms-python.python",
-        "golang.go",
-        "ms-dotnettools.csharp",
-        "hashicorp.terraform",
-        "ms-vscode.powershell",
-        "amazonwebservices.aws-toolkit-vscode",
-        "github.vscode-pull-request-github",
         "ms-azuretools.vscode-docker",
-	"rust-lang.rust-analyzer"
+        "redhat.vscode-yaml",
+        "timonwong.shellcheck",
+        "hashicorp.terraform",
+        "github.vscode-pull-request-github"
       ]
     }
   }

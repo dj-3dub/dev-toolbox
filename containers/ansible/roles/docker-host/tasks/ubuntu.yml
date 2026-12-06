@@ -3,16 +3,16 @@
   ansible.builtin.apt:
     name: docker.io
     state: present
-    update_cache: yes
+    update_cache: true
 
 - name: Ensure Docker service is enabled and started (Ubuntu)
   ansible.builtin.service:
     name: docker
     state: started
-    enabled: yes
+    enabled: true
 
 - name: Add tim to docker group (Ubuntu)
   ansible.builtin.user:
     name: tim
     groups: docker
-    append: yes
+    append: true

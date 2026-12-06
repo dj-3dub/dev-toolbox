@@ -2,7 +2,7 @@ name: Dev Toolbox CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
   pull_request:
 
 permissions:
@@ -35,12 +35,13 @@ jobs:
           (cd arcane && docker compose config -q)
 
       - name: ShellCheck
-        run: |
-          find bin scripts -type f -maxdepth 2 -print0 | xargs -0 -r shellcheck || true
+        run: make shellcheck
 
       - name: YAML lint
-        run: |
-          yamllint . || true
+        run: make yaml-lint
+
+      - name: Python syntax
+        run: python3 -m py_compile scripts/vm_doctor.py
 
       # Build every containers/<name>/Dockerfile, so new toolboxes are covered
       # without editing this workflow.
@@ -48,6 +49,42 @@ jobs:
         id: discover
         run: |
           echo "toolboxes=$(ls containers/*/Dockerfile | cut -d/ -f2 | jq -Rcs 'split("\n")[:-1]')" >> "$GITHUB_OUTPUT"
+
+  rust:
+    name: Rust ${{ matrix.tool }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [vm-doctor-rs, net-triage-rs]
+
+    defaults:
+      run:
+        working-directory: tools/${{ matrix.tool }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tools/${{ matrix.tool }}
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets --all-features --locked -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
 
   docker-build:
     name: Build toolbox-${{ matrix.name }}
