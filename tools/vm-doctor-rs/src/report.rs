@@ -20,11 +20,19 @@ fn section(title: &str, result: &CommandResult) -> String {
     output.join("\n")
 }
 
+/// Make a target usable in a report filename (`user@host:port` -> `user_host_port`).
+pub fn safe_target(target: &str) -> String {
+    target.replace(['@', ':', '/'], "_")
+}
+
 pub fn write_reports(report: &DoctorReport, outdir: &Path) -> Result<(PathBuf, PathBuf)> {
     fs::create_dir_all(outdir).with_context(|| format!("failed to create {}", outdir.display()))?;
 
-    let safe_target = report.meta.target.replace(['@', ':', '/'], "_");
-    let basename = format!("vm_doctor_{}_{}", safe_target, report.meta.timestamp);
+    let basename = format!(
+        "vm_doctor_{}_{}",
+        safe_target(&report.meta.target),
+        report.meta.timestamp
+    );
 
     let json_path = outdir.join(format!("{basename}.json"));
     let text_path = outdir.join(format!("{basename}.txt"));
