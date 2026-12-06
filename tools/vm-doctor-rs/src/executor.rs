@@ -1,42 +1,44 @@
 use crate::models::CommandResult;
 use anyhow::{Context, Result};
-use std::process::Command;
+use std::time::Duration;
+use toolbox_core::exec;
 
 #[derive(Debug, Clone)]
 pub struct Executor {
     host: Option<String>,
+    timeout: Duration,
 }
 
 impl Executor {
-    pub fn new(host: Option<String>) -> Self {
-        Self { host }
+    pub fn new(host: Option<String>, timeout: Duration) -> Self {
+        Self { host, timeout }
     }
 
     pub fn run(&self, command: &str) -> Result<CommandResult> {
         let output = if let Some(host) = &self.host {
-            Command::new("ssh")
-                .args([
+            exec::run(
+                "ssh",
+                &[
                     "-o",
                     "BatchMode=yes",
                     "-o",
                     "StrictHostKeyChecking=accept-new",
                     host,
                     command,
-                ])
-                .output()
-                .with_context(|| format!("failed to execute SSH command: {command}"))?
+                ],
+                self.timeout,
+            )
+            .with_context(|| format!("failed to execute SSH command: {command}"))?
         } else {
-            Command::new("bash")
-                .args(["-lc", command])
-                .output()
+            exec::run("bash", &["-lc", command], self.timeout)
                 .with_context(|| format!("failed to execute command: {command}"))?
         };
 
         Ok(CommandResult {
             cmd: command.to_string(),
-            rc: output.status.code().unwrap_or(-1),
-            stdout: String::from_utf8_lossy(&output.stdout).trim().to_string(),
-            stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+            rc: output.rc,
+            stdout: output.stdout.trim().to_string(),
+            stderr: output.stderr.trim().to_string(),
         })
     }
 

@@ -1,0 +1,72 @@
+name: Release tools
+
+# Publish static Linux binaries of the Rust tools.
+# Bump `version` in tools/Cargo.toml, then push a matching tag:
+#   git tag tools-v0.2.0 && git push origin tools-v0.2.0
+on:
+  push:
+    tags: ["tools-v*"]
+
+permissions:
+  contents: write
+
+env:
+  MUSL_TARGET: x86_64-unknown-linux-musl
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check tag matches workspace version
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' tools/Cargo.toml | head -n1)"
+          if [ "${GITHUB_REF_NAME}" != "tools-v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match tools/Cargo.toml version ${version}"
+            exit 1
+          fi
+
+      # ring (used by rustls) compiles C code, which needs musl-gcc.
+      - name: Install musl tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.MUSL_TARGET }}
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tools
+
+      - name: Test
+        working-directory: tools
+        run: cargo test --workspace --locked
+
+      - name: Build static binaries
+        working-directory: tools
+        run: cargo build --release --locked --target "${MUSL_TARGET}"
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          for bin in vm-doctor net-triage; do
+            cp "tools/target/${MUSL_TARGET}/release/${bin}" "dist/${bin}-${MUSL_TARGET}"
+          done
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          ls -lh dist
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "Dev Toolbox tools ${GITHUB_REF_NAME#tools-v}" \
+            --generate-notes

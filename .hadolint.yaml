@@ -1,0 +1,11 @@
+---
+# Toolbox images track their distro's current packages on each rebuild
+# (`make update`); pinning every OS/pip package version is not practical.
+# Tool binaries downloaded from releases are pinned with ARGs instead.
+ignored:
+  - DL3008  # apt-get install without versions
+  - DL3018  # apk add without versions
+  - DL3041  # dnf install without versions
+  - DL3013  # pip install without versions
+
+failure-threshold: error
