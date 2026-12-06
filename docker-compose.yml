@@ -1,7 +1,7 @@
 services:
   # ---------- arcane (The Manager) ----------
   arcane:
-    image: ghcr.io/getarcaneapp/arcane:latest
+    image: ghcr.io/getarcaneapp/manager:v3.2.1
     container_name: arcane
     restart: unless-stopped
     ports:
@@ -98,7 +98,7 @@ services:
     profiles: ["dev"]
 
   python:
-    image: python:3.14-slim
+    image: python:3.14-slim-trixie
     container_name: dev-python
     working_dir: /workspace
     volumes:
@@ -109,7 +109,7 @@ services:
     profiles: ["dev"]
 
   go:
-    image: golang:1.25.5
+    image: golang:1.27.4-trixie
     container_name: dev-go
     working_dir: /workspace
     volumes:
@@ -135,7 +135,9 @@ services:
 
   # ---------- Specialized Dev Tools ----------
   powershell:
-    image: mcr.microsoft.com/powershell:latest
+    # MS no longer updates mcr.microsoft.com/powershell; the .NET SDK image ships pwsh.
+    build: ./containers/powershell
+    image: toolbox-powershell:latest
     container_name: dev-powershell
     working_dir: /workspace
     volumes:
@@ -144,7 +146,7 @@ services:
     profiles: ["dev"]
 
   aws:
-    image: amazon/aws-cli:latest
+    image: amazon/aws-cli:2.43.3
     container_name: dev-aws
     volumes:
       - ${HOME}/.aws:/root/.aws:ro
@@ -154,7 +156,8 @@ services:
     profiles: ["dev"]
 
   ansible:
-    image: cytopia/ansible:latest
+    build: ./containers/ansible
+    image: toolbox-ansible:latest
     container_name: dev-ansible
     working_dir: /workspace
     volumes:
@@ -166,7 +169,7 @@ services:
     profiles: ["dev"]
 
   terraform:
-    image: hashicorp/terraform:1.9
+    image: hashicorp/terraform:1.17.3
     container_name: dev-terraform
     working_dir: /workspace
     volumes:
@@ -190,7 +193,7 @@ services:
     profiles: ["dotnet"]
 
   wireshark:
-    image: lscr.io/linuxserver/wireshark:latest
+    image: lscr.io/linuxserver/wireshark:4.6.9
     container_name: dev-wireshark
     network_mode: "host"
     cap_add:
@@ -205,7 +208,7 @@ services:
 
   # ---------- Jenkins CI ----------
   jenkins:
-    image: jenkins/jenkins:lts-jdk17
+    image: jenkins/jenkins:lts-jdk21
     container_name: jenkins
     ports:
       - "8081:8080"
@@ -219,7 +222,7 @@ services:
 
   # ---------- Monitoring Stack ----------
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.16.0
     container_name: monitoring-prometheus
     ports:
       - "9091:9090"
@@ -234,24 +237,24 @@ services:
     profiles: ["monitoring"]
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.2
     container_name: monitoring-grafana
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${GRAFANA_PORT:-3000}:3000"
     volumes:
       - grafana-data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards_json:/etc/grafana/dashboards:ro
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}
       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/node-exporter.json
     networks:
       - toolbox-net
     profiles: ["monitoring"]
 
   loki:
-    image: grafana/loki:latest
+    image: grafana/loki:3.7.11
     container_name: monitoring-loki
     restart: unless-stopped
     ports:
@@ -266,7 +269,7 @@ services:
     profiles: ["monitoring"]
 
   alloy:
-    image: grafana/alloy:latest
+    image: grafana/alloy:v1.22.0
     container_name: monitoring-alloy
     restart: unless-stopped
     volumes:
@@ -282,7 +285,7 @@ services:
     profiles: ["monitoring"]
 
   node-exporter:
-    image: prom/node-exporter:latest
+    image: prom/node-exporter:v1.13.1
     container_name: monitoring-node-exporter
     restart: unless-stopped
     volumes:
@@ -294,7 +297,7 @@ services:
     profiles: ["monitoring"]
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:latest
+    image: ghcr.io/google/cadvisor:v0.61.1
     container_name: monitoring-cadvisor
     restart: unless-stopped
     volumes:
