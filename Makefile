@@ -44,8 +44,14 @@ COMMON_DOCKER_ARGS := \
 	-v "$(ROOT_DIR)":$(WORKDIR) \
 	-w $(WORKDIR)
 
-RUST_COMPOSE := docker compose --profile dev run --rm \
-	--entrypoint bash rust -lc
+# Rust targets run the toolbox-rust image directly rather than through
+# Compose, so they do not need .env (Compose validates every service).
+# The named volume caches downloaded crates between runs.
+RUST_IMAGE := toolbox-rust:latest
+RUST_RUN := docker run --rm \
+	-v "$(ROOT_DIR)":$(WORKDIR) -w $(WORKDIR) \
+	-v toolbox-cargo-registry:/root/.cargo/registry \
+	--entrypoint bash
 
 FIX_RUST_OWNERSHIP := sudo chown -R $(LOCAL_UID):$(LOCAL_GID)
 
@@ -80,7 +86,8 @@ define run_toolbox_background
 endef
 
 define rust_cmd
-	@$(RUST_COMPOSE) 'cd $(1) && $(2)'
+	@docker image inspect $(RUST_IMAGE) >/dev/null 2>&1 || $(MAKE) --no-print-directory _build-one BOX=rust
+	@$(RUST_RUN) $(RUST_IMAGE) -lc 'cd $(1) && $(2)'
 endef
 
 define require_target
@@ -334,12 +341,11 @@ go-shell:
 	@docker compose --profile dev run --rm --entrypoint bash go
 
 rust-shell:
-	@docker compose --profile dev run --rm \
-		--user $(LOCAL_UID):$(LOCAL_GID) \
-		--entrypoint bash rust
+	@docker image inspect $(RUST_IMAGE) >/dev/null 2>&1 || $(MAKE) --no-print-directory _build-one BOX=rust
+	@$(RUST_RUN) -it --user $(LOCAL_UID):$(LOCAL_GID) $(RUST_IMAGE)
 
 rust-check:
-	@$(RUST_COMPOSE) 'rustc --version && cargo --version && cargo audit --version && rustup target list --installed'
+	$(call rust_cmd,.,rustc --version && cargo --version && cargo audit --version && rustup target list --installed)
 
 # ----------------------------------------------------------
 # Health / observability
@@ -510,7 +516,8 @@ yaml-lint:
 dockerfile-lint:
 	@find containers -name Dockerfile -print0 | while IFS= read -r -d '' file; do \
 		echo "Linting $$file"; \
-		docker run --rm -i hadolint/hadolint < "$$file"; \
+		docker run --rm -i -v "$(ROOT_DIR)/.hadolint.yaml:/.hadolint.yaml:ro" \
+			hadolint/hadolint hadolint --config /.hadolint.yaml - < "$$file"; \
 	done
 
 security-scan:
@@ -548,8 +555,7 @@ clean-rust:
 	@echo "Cleaning Rust build artifacts..."
 	$(call rust_cmd,$(TOOLS_DIR),cargo clean)
 	@echo "Wiping lingering root-owned target directories..."
-	@docker compose --profile dev run --rm -v "$(CURDIR):/workspace" --entrypoint bash rust -lc \
-		'find /workspace -type d -name "target" -prune -exec rm -rf {} +'
+	$(call rust_cmd,.,find . -type d -name target -prune -exec rm -rf {} +)
 	@rm -rf "$(DIST_DIR)"
 
 clean-reports:
