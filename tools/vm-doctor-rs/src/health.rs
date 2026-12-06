@@ -9,6 +9,7 @@ use crate::{
 };
 
 use std::collections::BTreeMap;
+use toolbox_core::exec::TIMEOUT_EXIT_CODE;
 
 pub fn analyze(
     checks: &BTreeMap<String, CommandResult>,
@@ -41,7 +42,35 @@ pub fn analyze(
         analyzer.analyze(&context, &mut findings);
     }
 
+    report_timeouts(checks, docker, &mut findings);
+
     build_summary(findings)
+}
+
+/// A timed-out check leaves its analyzer without data, which would otherwise
+/// drop that analyzer's findings and silently *raise* the score. Report each
+/// timeout as a warning so missing data is visible and costs points.
+fn report_timeouts(
+    checks: &BTreeMap<String, CommandResult>,
+    docker: &BTreeMap<String, CommandResult>,
+    findings: &mut Vec<Finding>,
+) {
+    for (name, result) in checks.iter().chain(docker) {
+        if result.rc == TIMEOUT_EXIT_CODE {
+            findings.push(Finding {
+                category: "collection".into(),
+                name: name.clone(),
+                severity: Severity::Warn,
+                summary: format!(
+                    "`{name}` timed out; findings that depend on it are missing from this report"
+                ),
+                recommendation: Some(
+                    "Re-run with a larger --timeout, or run the command by hand to see why it is slow."
+                        .into(),
+                ),
+            });
+        }
+    }
 }
 
 fn build_summary(findings: Vec<Finding>) -> HealthSummary {
@@ -80,8 +109,45 @@ fn build_summary(findings: Vec<Finding>) -> HealthSummary {
 
 #[cfg(test)]
 mod tests {
-    use super::build_summary;
-    use crate::models::{Finding, Severity};
+    use super::{build_summary, report_timeouts};
+    use crate::models::{CommandResult, Finding, Severity};
+    use std::collections::BTreeMap;
+
+    fn result(rc: i32) -> CommandResult {
+        CommandResult {
+            cmd: String::new(),
+            rc,
+            stdout: String::new(),
+            stderr: String::new(),
+        }
+    }
+
+    #[test]
+    fn timed_out_checks_become_warnings() {
+        let checks = BTreeMap::from([("df".into(), result(0)), ("du_root".into(), result(124))]);
+        let docker = BTreeMap::from([
+            ("docker_df".into(), result(124)),
+            ("docker_ps".into(), result(1)),
+        ]);
+
+        let mut findings = Vec::new();
+        report_timeouts(&checks, &docker, &mut findings);
+
+        let names = findings
+            .iter()
+            .map(|f| (f.category.as_str(), f.name.as_str(), f.severity.clone()))
+            .collect::<Vec<_>>();
+
+        assert_eq!(names.len(), 2);
+        assert!(
+            names
+                .iter()
+                .all(|(category, _, severity)| *category == "collection"
+                    && matches!(severity, Severity::Warn))
+        );
+        assert!(names.iter().any(|(_, name, _)| *name == "du_root"));
+        assert!(names.iter().any(|(_, name, _)| *name == "docker_df"));
+    }
 
     #[test]
     fn health_score_deducts_for_warnings_and_failures() {
