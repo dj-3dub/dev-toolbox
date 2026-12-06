@@ -17,6 +17,8 @@ jobs:
       - name: Run Hadolint
         uses: hadolint/hadolint-action@v3.5.0
         with:
+          # With recursive, `dockerfile` is the file name to search for.
           recursive: true
-          dockerfile: containers
+          dockerfile: Dockerfile
+          config: .hadolint.yaml
           failure-threshold: error
