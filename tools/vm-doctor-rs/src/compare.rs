@@ -1,30 +1,41 @@
-use crate::models::{DoctorReport, Finding, Severity};
-use anyhow::{Context, Result, bail};
-use std::{
-    collections::BTreeMap,
-    fs,
-    path::{Path, PathBuf},
+use crate::{
+    models::{DoctorReport, Finding, Severity},
+    report::safe_target,
 };
+use anyhow::{Context, Result, bail};
+use std::{collections::BTreeMap, fs, path::Path};
 
-pub fn compare_latest_reports(report_dir: &Path) -> Result<()> {
-    let reports = newest_json_reports(report_dir)?;
+pub fn compare_latest_reports(report_dir: &Path, host: Option<&str>) -> Result<()> {
+    let names = fs::read_dir(report_dir)
+        .with_context(|| format!("Unable to read report directory {}", report_dir.display()))?
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect::<Vec<_>>();
 
-    if reports.len() < 2 {
-        bail!(
-            "At least two JSON reports are required in {}",
-            report_dir.display()
-        );
-    }
+    let wanted_target = host.map(safe_target);
+    let Some((target, selected)) = select_reports(&names, wanted_target.as_deref()) else {
+        match wanted_target {
+            Some(target) => bail!(
+                "At least two JSON reports for target '{target}' are required in {}",
+                report_dir.display()
+            ),
+            None => bail!(
+                "At least two JSON reports for the same target are required in {}",
+                report_dir.display()
+            ),
+        }
+    };
 
-    let previous_path = &reports[1];
-    let current_path = &reports[0];
+    let current_path = report_dir.join(&selected[0]);
+    let previous_path = report_dir.join(&selected[1]);
 
-    let previous = read_report(previous_path)?;
-    let current = read_report(current_path)?;
+    let previous = read_report(&previous_path)?;
+    let current = read_report(&current_path)?;
 
     println!("VM Doctor Report Comparison");
     println!("===========================");
     println!();
+    println!("Target:   {target}");
     println!("Previous: {}", previous_path.display());
     println!("Current:  {}", current_path.display());
     println!();
@@ -36,24 +47,46 @@ pub fn compare_latest_reports(report_dir: &Path) -> Result<()> {
     Ok(())
 }
 
-fn newest_json_reports(report_dir: &Path) -> Result<Vec<PathBuf>> {
-    let mut reports = fs::read_dir(report_dir)
-        .with_context(|| format!("Unable to read report directory {}", report_dir.display()))?
-        .filter_map(|entry| entry.ok())
-        .map(|entry| entry.path())
-        .filter(|path| {
-            path.extension().and_then(|value| value.to_str()) == Some("json")
-                && path
-                    .file_name()
-                    .and_then(|value| value.to_str())
-                    .is_some_and(|name| name.starts_with("vm_doctor_"))
-        })
+/// Split `vm_doctor_<target>_<YYYYmmdd>_<HHMMSS>.json` into target and
+/// timestamp. The target may itself contain underscores, so the fixed-width
+/// timestamp is taken from the end.
+fn parse_report_name(name: &str) -> Option<(&str, &str)> {
+    let stem = name.strip_prefix("vm_doctor_")?.strip_suffix(".json")?;
+
+    const TIMESTAMP_LEN: usize = "YYYYmmdd_HHMMSS".len();
+    let split_at = stem.len().checked_sub(TIMESTAMP_LEN + 1)?;
+    let (target, rest) = stem.split_at(split_at);
+    let timestamp = rest.strip_prefix('_')?;
+
+    let valid = timestamp.len() == TIMESTAMP_LEN
+        && timestamp
+            .char_indices()
+            .all(|(i, c)| if i == 8 { c == '_' } else { c.is_ascii_digit() });
+
+    (valid && !target.is_empty()).then_some((target, timestamp))
+}
+
+/// Pick the newest two reports (newest first) for one target. With no
+/// target given, use the target of the newest report overall, so reports
+/// from different hosts are never compared against each other.
+fn select_reports(names: &[String], target: Option<&str>) -> Option<(String, [String; 2])> {
+    let mut parsed = names
+        .iter()
+        .filter_map(|name| parse_report_name(name).map(|(t, ts)| (t, ts, name)))
         .collect::<Vec<_>>();
 
-    reports.sort_by(|left, right| right.file_name().cmp(&left.file_name()));
-    reports.truncate(2);
+    parsed.sort_by(|left, right| right.1.cmp(left.1));
 
-    Ok(reports)
+    let target = match target {
+        Some(target) => target,
+        None => parsed.first()?.0,
+    };
+
+    let mut matching = parsed.iter().filter(|(t, _, _)| *t == target);
+    let current = matching.next()?.2.clone();
+    let previous = matching.next()?.2.clone();
+
+    Some((target.to_string(), [current, previous]))
 }
 
 fn read_report(path: &Path) -> Result<DoctorReport> {
@@ -410,8 +443,63 @@ fn signed_number(value: i16) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        parse_compact_size, parse_first_size, parse_load_averages, parse_percent, signed_number,
+        parse_compact_size, parse_first_size, parse_load_averages, parse_percent,
+        parse_report_name, select_reports, signed_number,
     };
+
+    fn names(list: &[&str]) -> Vec<String> {
+        list.iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn parses_report_names_with_underscored_targets() {
+        assert_eq!(
+            parse_report_name("vm_doctor_tim_192.168.2.51_20261206_101500.json"),
+            Some(("tim_192.168.2.51", "20261206_101500"))
+        );
+        assert_eq!(
+            parse_report_name("vm_doctor_localhost_20261206_101500.txt"),
+            None
+        );
+        assert_eq!(parse_report_name("vm_doctor_20261206_101500.json"), None);
+        assert_eq!(
+            parse_report_name("vm_doctor_host_2026xx06_101500.json"),
+            None
+        );
+    }
+
+    #[test]
+    fn never_compares_reports_from_different_hosts() {
+        // Sorting by filename would pick both web01 reports as "newest"
+        // even though localhost ran most recently.
+        let files = names(&[
+            "vm_doctor_localhost_20261201_090000.json",
+            "vm_doctor_localhost_20261206_090000.json",
+            "vm_doctor_web01_20261101_090000.json",
+            "vm_doctor_web01_20261102_090000.json",
+        ]);
+
+        let (target, [current, previous]) = select_reports(&files, None).unwrap();
+        assert_eq!(target, "localhost");
+        assert_eq!(current, "vm_doctor_localhost_20261206_090000.json");
+        assert_eq!(previous, "vm_doctor_localhost_20261201_090000.json");
+
+        let (target, [current, _]) = select_reports(&files, Some("web01")).unwrap();
+        assert_eq!(target, "web01");
+        assert_eq!(current, "vm_doctor_web01_20261102_090000.json");
+    }
+
+    #[test]
+    fn requires_two_reports_for_the_target() {
+        let files = names(&[
+            "vm_doctor_localhost_20261206_090000.json",
+            "vm_doctor_web01_20261101_090000.json",
+            "vm_doctor_web01_20261102_090000.json",
+        ]);
+
+        assert!(select_reports(&files, None).is_none());
+        assert!(select_reports(&files, Some("db01")).is_none());
+    }
 
     #[test]
     fn formats_signed_score_changes() {

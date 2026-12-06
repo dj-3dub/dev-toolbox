@@ -1,0 +1,18 @@
+---
+extends: default
+
+ignore: |
+  **/target/
+  containers/wireshark/config/
+
+rules:
+  line-length:
+    max: 160
+  # GitHub Actions uses a bare `on:` key, which yamllint reads as a boolean.
+  truthy:
+    allowed-values: ["true", "false"]
+    check-keys: false
+  # Not every hand-written file starts with `---`; don't require it.
+  document-start: disable
+  comments:
+    min-spaces-from-content: 1
