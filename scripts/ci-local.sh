@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "🔎 Running local CI checks..."
+echo "Running local CI checks..."
 
 make preflight
 make makefile-check
@@ -14,13 +14,13 @@ if command -v shellcheck >/dev/null 2>&1; then
     ! -name "*.md" \
     -print0 | xargs -0 -r shellcheck
 else
-  echo "⚠️ shellcheck not installed"
+  echo "WARNING: shellcheck not installed"
 fi
 
 if command -v yamllint >/dev/null 2>&1; then
   yamllint .
 else
-  echo "⚠️ yamllint not installed"
+  echo "WARNING: yamllint not installed"
 fi
 
-echo "✅ Local CI checks complete"
+echo "Local CI checks complete"

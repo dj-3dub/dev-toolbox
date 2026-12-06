@@ -1,5 +1,5 @@
-# Using Ubuntu 24.04 (Noble Numbat)
-FROM ubuntu:24.04
+# Ubuntu 26.04 LTS (Resolute Raccoon)
+FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 

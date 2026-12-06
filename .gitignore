@@ -9,3 +9,16 @@ reports-rust/
 
 # Backup files
 *.bak
+
+# Secrets — copy the *.env.example templates instead
+.env
+arcane/.env
+!*.env.example
+
+# Wireshark (linuxserver) runtime state — generated on first start.
+# Only the hand-written dotfiles are tracked.
+containers/wireshark/config/*
+!containers/wireshark/config/.bashrc
+!containers/wireshark/config/.Xresources
+!containers/wireshark/config/.xsettingsd
+!containers/wireshark/config/.keep
