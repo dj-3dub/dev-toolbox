@@ -178,6 +178,9 @@ services:
     volumes:
       - ./:/workspace
       - ${HOME}/.ssh:/root/.ssh:ro
+    environment:
+      # Finds the inventory and roles from any directory.
+      - ANSIBLE_CONFIG=/workspace/containers/ansible/ansible.cfg
     networks:
       - toolbox-net
     entrypoint: ["tail", "-f", "/dev/null"]

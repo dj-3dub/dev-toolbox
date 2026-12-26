@@ -1,7 +1,21 @@
 ---
+# RHEL has no Docker engine package, so use Docker's repository.
+- name: Add the Docker repository (RHEL)
+  ansible.builtin.yum_repository:
+    name: docker-ce-stable
+    description: Docker CE Stable
+    baseurl: "https://download.docker.com/linux/rhel/{{ ansible_facts['distribution_major_version'] }}/$basearch/stable"
+    gpgcheck: true
+    gpgkey: https://download.docker.com/linux/rhel/gpg
+
 - name: Install Docker (RHEL)
   ansible.builtin.dnf:
-    name: docker
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
     state: present
 
 - name: Ensure Docker service is enabled and started (RHEL)

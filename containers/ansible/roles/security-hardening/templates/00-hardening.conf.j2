@@ -1,0 +1,5 @@
+# Managed by Ansible (security-hardening role).
+PermitRootLogin no
+{% if ssh_disable_password_auth | bool %}
+PasswordAuthentication no
+{% endif %}

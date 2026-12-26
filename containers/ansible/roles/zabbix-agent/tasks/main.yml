@@ -1,15 +1,41 @@
 ---
+# Not every Ubuntu release packages zabbix-agent2 (24.04 does not).
+- name: Add the Zabbix signing key
+  ansible.builtin.get_url:
+    url: https://repo.zabbix.com/zabbix-official-repo.key
+    dest: /etc/apt/keyrings/zabbix.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add the Zabbix repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/zabbix.sources
+    content: |
+      Types: deb
+      URIs: https://repo.zabbix.com/zabbix/{{ zabbix_version }}/ubuntu
+      Suites: {{ ansible_facts['distribution_release'] }}
+      Components: main
+      Architectures: amd64
+      Signed-By: /etc/apt/keyrings/zabbix.asc
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Install Zabbix agent2
-  ansible.builtin.yum:
+  ansible.builtin.apt:
     name: zabbix-agent2
     state: present
+    update_cache: true
 
 - name: Deploy Zabbix agent config
   ansible.builtin.template:
     src: zabbix_agent2.conf.j2
     dest: /etc/zabbix/zabbix_agent2.conf
-  notify:
-    - restart zabbix-agent2
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart zabbix-agent2
 
 - name: Ensure Zabbix agent is started
   ansible.builtin.service:
