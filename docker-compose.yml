@@ -145,14 +145,29 @@ services:
     entrypoint: ["tail", "-f", "/dev/null"]
     profiles: ["dev"]
 
+  # AWS Emulator: local AWS APIs on https://127.0.0.1:9297 (make aws-shell).
+  # Resources live in memory and are gone when it stops.
   aws:
-    image: amazon/aws-cli:2.44.8
+    build: ./containers/aws
+    image: toolbox-aws:latest
     container_name: dev-aws
+    init: true
+    # ~/.aws/emulator must exist and belong to this user; `make up-dev` creates it.
+    user: "${USER_ID:-1000}:${GROUP_ID:-1000}"
+    ports:
+      # Loopback only: the emulator is not meant to be reachable by others.
+      - "127.0.0.1:9297:9297"
+    environment:
+      - EMULATOR_TELEMETRY=${EMULATOR_TELEMETRY:-off}
     volumes:
-      - ${HOME}/.aws:/root/.aws:ro
+      # Each start writes new credentials and a certificate here for host SDKs.
+      - ${HOME}/.aws/emulator:/home/emulator/.aws/emulator
       - ./:/workspace
     working_dir: /workspace
-    entrypoint: ["tail", "-f", "/dev/null"]
+    networks:
+      - toolbox-net
+    mem_limit: 2g
+    memswap_limit: 2g
     profiles: ["dev"]
 
   ansible:

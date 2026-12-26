@@ -108,7 +108,7 @@ endef
 	ubuntu debian rocky kali alpine python kubernetes monitoring-shell security oci \
 	kali-up kali-shell rocky-up rocky-shell python-up python-shell \
 	up-dev up-mon up-arcane up-all down rebuild ps logs monitoring-check mon-reload \
-	tf-shell dotnet-shell go-shell rust-shell rust-check tools-check tools-dist \
+	aws-shell tf-shell dotnet-shell go-shell rust-shell rust-check tools-check tools-dist \
 	check lint shellcheck yaml-lint dockerfile-lint security-scan ci-local makefile-check \
 	doctor doctor-build doctor-run doctor-test doctor-clippy doctor-fmt doctor-check \
 	doctor-report doctor-json doctor-history doctor-diff doctor-clean doctor-install doctor-install-timer \
@@ -162,7 +162,7 @@ help:
 	@echo "Toolbox Shells"
 	@echo "  make ubuntu | debian | rocky | kali | alpine"
 	@echo "  make python | kubernetes | monitoring-shell | security | oci"
-	@echo "  make rust-shell | go-shell | tf-shell | dotnet-shell"
+	@echo "  make rust-shell | go-shell | tf-shell | dotnet-shell | aws-shell"
 	@echo ""
 	@echo "Stacks"
 	@echo "  make up-dev | up-mon | up-arcane | up-all"
@@ -308,7 +308,12 @@ python-shell:
 # Compose stacks
 # ----------------------------------------------------------
 
-up-dev:
+# Create the emulator's shared directory first, or Docker makes it root-owned.
+.PHONY: _aws-emulator-dir
+_aws-emulator-dir:
+	@mkdir -p "$${HOME}/.aws/emulator"
+
+up-dev: _aws-emulator-dir
 	@docker compose $(DEV_PROFILES) up -d
 
 up-mon:
@@ -317,13 +322,13 @@ up-mon:
 up-arcane:
 	@docker compose $(DEV_PROFILES) up -d arcane
 
-up-all:
+up-all: _aws-emulator-dir
 	@docker compose $(COMPOSE_PROFILES) up -d
 
 down:
 	@docker compose $(COMPOSE_PROFILES) down --remove-orphans
 
-rebuild: nuke
+rebuild: nuke _aws-emulator-dir
 	@docker compose $(COMPOSE_PROFILES) up -d --build
 
 ps:
@@ -362,6 +367,9 @@ mon-reload:
 # ----------------------------------------------------------
 # Compose shells
 # ----------------------------------------------------------
+
+aws-shell:
+	@docker exec -it dev-aws bash || { echo "dev-aws is not running. Use: make up-dev"; exit 1; }
 
 tf-shell:
 	@docker exec -it dev-terraform sh || { echo "dev-terraform is not running. Use: make up-dev"; exit 1; }
