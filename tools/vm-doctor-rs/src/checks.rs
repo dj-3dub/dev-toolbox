@@ -27,7 +27,7 @@ pub const SYSTEM_CHECKS: &[(&str, &str)] = &[
     ),
     (
         "big_files",
-        "sudo -n find / -xdev -type f -size +500M -printf '%10s  %p\\n' 2>/dev/null | sort -n | tail -60 || true",
+        "sudo -n find / -maxdepth 0 >/dev/null || exit 1; sudo -n find / -xdev -type f -size +500M -printf '%10s  %p\\n' 2>/dev/null | sort -n | tail -60 || true",
     ),
     (
         "journal_usage",
@@ -43,7 +43,13 @@ pub const SYSTEM_CHECKS: &[(&str, &str)] = &[
     ),
     (
         "pkg_autoremove_dry",
-        "(sudo -n apt-get -s autoremove --purge 2>/dev/null || sudo -n dnf repoquery --unneeded 2>/dev/null) | sed -n '1,160p' || true",
+        "if command -v apt-get >/dev/null 2>&1; then \
+             LC_ALL=C apt-get -s autoremove --purge; \
+         elif command -v dnf >/dev/null 2>&1; then \
+             sudo -n dnf repoquery -q --unneeded; \
+         else \
+             echo 'no supported package manager' >&2; exit 1; \
+         fi",
     ),
     (
         "largest_pkgs",
@@ -59,7 +65,7 @@ pub const SYSTEM_CHECKS: &[(&str, &str)] = &[
     ),
     (
         "failed_services",
-        "systemctl --failed --type=service --no-pager 2>/dev/null || true",
+        "systemctl --failed --type=service --no-pager",
     ),
     (
         "package_updates",

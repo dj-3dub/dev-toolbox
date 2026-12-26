@@ -21,6 +21,21 @@ impl Analyzer for DockerAnalyzer {
             return;
         }
 
+        if context.docker.get("docker_ps").is_some_and(|ps| ps.rc != 0) {
+            findings.push(Finding {
+                category: self.name().to_string(),
+                name: "availability".to_string(),
+                severity: Severity::Warn,
+                summary: "Docker is installed but could not be queried".to_string(),
+                recommendation: Some(
+                    "Check that the daemon is running and that this user can access the Docker socket."
+                        .to_string(),
+                ),
+            });
+
+            return;
+        }
+
         findings.push(Finding {
             category: self.name().to_string(),
             name: "availability".to_string(),

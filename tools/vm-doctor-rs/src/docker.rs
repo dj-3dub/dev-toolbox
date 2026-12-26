@@ -27,16 +27,18 @@ pub fn parse_size_to_bytes(input: &str) -> u64 {
     (value * multiplier as f64) as u64
 }
 
-pub fn docker_health_summary(results: &BTreeMap<String, CommandResult>) -> DockerHealth {
-    let docker_df = results
-        .get("docker_df")
-        .map(|result| result.stdout.as_str())
-        .unwrap_or_default();
+/// Summarize Docker disk usage, or `None` if the commands it depends on
+/// failed: their empty output would otherwise look like a clean host.
+pub fn docker_health_summary(results: &BTreeMap<String, CommandResult>) -> Option<DockerHealth> {
+    let stdout_of = |name: &str| {
+        results
+            .get(name)
+            .filter(|result| result.rc == 0)
+            .map(|result| result.stdout.as_str())
+    };
 
-    let docker_exited = results
-        .get("docker_exited")
-        .map(|result| result.stdout.as_str())
-        .unwrap_or_default();
+    let docker_df = stdout_of("docker_df")?;
+    let docker_exited = stdout_of("docker_exited")?;
 
     let mut build_cache_human = String::from("0B");
     let mut large_images = Vec::new();
@@ -59,7 +61,9 @@ pub fn docker_health_summary(results: &BTreeMap<String, CommandResult>) -> Docke
     for line in docker_df.lines() {
         let trimmed = line.trim();
 
-        if trimmed == "Images space usage:" {
+        // Start at the table header: a blank line separates it from the
+        // "Images space usage:" title, and a blank line also ends the table.
+        if trimmed.starts_with("REPOSITORY") {
             in_images_section = true;
             continue;
         }
@@ -68,14 +72,16 @@ pub fn docker_health_summary(results: &BTreeMap<String, CommandResult>) -> Docke
             break;
         }
 
-        if !in_images_section || trimmed.starts_with("REPOSITORY") {
+        if !in_images_section {
             continue;
         }
 
         let parts: Vec<&str> = line.split_whitespace().collect();
 
-        if parts.len() >= 6 {
-            let size = parts[5];
+        // CREATED varies in width ("5 days ago", "About an hour ago"), so find
+        // SIZE from the end: SIZE, SHARED SIZE, UNIQUE SIZE, CONTAINERS.
+        if parts.len() >= 8 {
+            let size = parts[parts.len() - 4];
 
             if parse_size_to_bytes(size) >= 1024_u64.pow(3) {
                 large_images.push(LargeImage {
@@ -108,18 +114,72 @@ pub fn docker_health_summary(results: &BTreeMap<String, CommandResult>) -> Docke
         ));
     }
 
-    DockerHealth {
+    Some(DockerHealth {
         build_cache_bytes,
         build_cache_human,
         exited_containers,
         large_images,
         warnings,
-    }
+    })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::parse_size_to_bytes;
+    use super::{docker_health_summary, parse_size_to_bytes};
+    use crate::models::CommandResult;
+    use std::collections::BTreeMap;
+
+    fn result(rc: i32, stdout: &str) -> CommandResult {
+        CommandResult {
+            cmd: String::new(),
+            rc,
+            stdout: stdout.into(),
+            stderr: String::new(),
+        }
+    }
+
+    #[test]
+    fn finds_large_images_whatever_the_age_format() {
+        let df = "\
+Images space usage:
+
+REPOSITORY        TAG      IMAGE ID       CREATED             SIZE      SHARED SIZE   UNIQUE SIZE   CONTAINERS
+grafana/grafana   13.4.1   ca9c9910888f   5 days ago          1.47GB    8.431MB       1.466GB       0
+toolbox-kali      latest   0123456789ab   About an hour ago   4.2GB     0B            4.2GB         1
+grafana/loki      3.7.11   ba9876543210   2 weeks ago         166MB     0B            166MB         0
+
+Build cache usage: 3.441GB
+";
+        let health = docker_health_summary(&BTreeMap::from([
+            ("docker_df".into(), result(0, df)),
+            ("docker_exited".into(), result(0, "NAMES STATUS IMAGE")),
+        ]))
+        .unwrap();
+
+        let images = health
+            .large_images
+            .iter()
+            .map(|image| (image.image.as_str(), image.size.as_str()))
+            .collect::<Vec<_>>();
+
+        assert_eq!(
+            images,
+            [
+                ("grafana/grafana:13.4.1", "1.47GB"),
+                ("toolbox-kali:latest", "4.2GB")
+            ]
+        );
+        assert_eq!(health.build_cache_human, "3.441GB");
+    }
+
+    #[test]
+    fn no_summary_when_docker_commands_fail() {
+        let failed = BTreeMap::from([
+            ("docker_df".into(), result(1, "")),
+            ("docker_exited".into(), result(1, "")),
+        ]);
+        assert!(docker_health_summary(&failed).is_none());
+    }
 
     #[test]
     fn parses_docker_sizes() {
