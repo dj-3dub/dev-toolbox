@@ -612,7 +612,7 @@ No additional build logic is required.
 │   ├── rust/
 │   ├── dotnet/
 │   ├── aws/
-│   └── wireshark/           # settings only, uses a ready-made image
+│   └── wireshark/           # command-line capture tools, plus the web app's settings
 │
 ├── monitoring/
 ├── scripts/
