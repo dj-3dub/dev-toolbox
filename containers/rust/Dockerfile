@@ -22,13 +22,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace
-ENV HOME=/root
 
-# Install Rust and the musl target for static Linux binaries.
-RUN curl -sSf https://sh.rustup.rs | sh -s -- -y && \
-    /root/.cargo/bin/rustup target add x86_64-unknown-linux-musl
-
-ENV PATH="/root/.cargo/bin:${PATH}"
+# Install Rust and the musl target for static Linux binaries. It lives outside
+# /root so the image also works with `docker run --user`.
+ENV RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH="/cargo/bin:/usr/local/cargo/bin:${PATH}"
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path && \
+    rustup target add x86_64-unknown-linux-musl && \
+    chmod -R a+rwX "${RUSTUP_HOME}"
 
 # Install cargo-binstall, then common Rust development and security tools.
 RUN curl -L --proto '=https' --tlsv1.2 -sSf \
@@ -37,6 +39,9 @@ RUN curl -L --proto '=https' --tlsv1.2 -sSf \
 
 RUN cargo binstall -y cargo-expand cargo-audit
 
-RUN echo 'source $HOME/.cargo/env' >> /root/.bashrc
+# From here on, Cargo's downloads and installs go to a directory any user can
+# write to. The Makefile mounts a volume there and checks for this setting.
+RUN install -d -m 1777 /cargo /home/toolbox
+ENV CARGO_HOME=/cargo HOME=/home/toolbox
 
 ENTRYPOINT ["tail", "-f", "/dev/null"]

@@ -9,6 +9,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # scripts look up "latest" through the GitHub API, which is rate-limited on
 # shared CI runners and made builds fail at random.
 ARG TARGETARCH=amd64
+ARG TERRAFORM_VERSION=1.17.3
 ARG TFLINT_VERSION=v0.66.0
 # tfsec is in maintenance (merged into Trivy); v1.28.14 is its final release.
 ARG TFSEC_VERSION=v1.28.14
@@ -23,7 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # 2. Install Terraform CLI from HashiCorp's signed apt repository
 RUN curl -fsSL https://apt.releases.hashicorp.com/gpg | gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg && \
     echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com trixie main" > /etc/apt/sources.list.d/hashicorp.list && \
-    apt-get update && apt-get install -y --no-install-recommends terraform && \
+    apt-get update && apt-get install -y --no-install-recommends "terraform=${TERRAFORM_VERSION}-*" && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /tmp/install

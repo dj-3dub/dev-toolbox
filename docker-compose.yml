@@ -98,7 +98,8 @@ services:
     profiles: ["dev"]
 
   python:
-    image: python:3.15-slim-trixie
+    build: ./containers/python
+    image: toolbox-python:latest
     container_name: dev-python
     working_dir: /workspace
     volumes:
@@ -109,15 +110,14 @@ services:
     profiles: ["dev"]
 
   go:
-    image: golang:1.27.5-trixie
+    build: ./containers/go
+    image: toolbox-go:latest
     container_name: dev-go
     working_dir: /workspace
     volumes:
       - ./:/workspace
     networks:
       - toolbox-net
-    environment:
-      - PATH=/usr/local/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     entrypoint: ["tail", "-f", "/dev/null"]
     profiles: ["dev"]
 
@@ -187,7 +187,8 @@ services:
     profiles: ["dev"]
 
   terraform:
-    image: hashicorp/terraform:1.17.3
+    build: ./containers/terraform
+    image: toolbox-terraform:latest
     container_name: dev-terraform
     working_dir: /workspace
     volumes:
@@ -200,7 +201,8 @@ services:
     profiles: ["dev"]
 
   dotnet:
-    image: mcr.microsoft.com/dotnet/sdk:10.0
+    build: ./containers/dotnet
+    image: toolbox-dotnet:latest
     container_name: dev-dotnet
     working_dir: /workspace
     volumes:

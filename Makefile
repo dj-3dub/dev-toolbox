@@ -48,14 +48,14 @@ COMMON_DOCKER_ARGS := \
 
 # Rust targets run the toolbox-rust image directly rather than through
 # Compose, so they do not need .env (Compose validates every service).
+# They run as the calling user, so build output is not owned by root.
 # The named volume caches downloaded crates between runs.
 RUST_IMAGE := toolbox-rust:latest
-RUST_RUN := docker run --rm \
+RUST_USER := $(LOCAL_UID):$(LOCAL_GID)
+RUST_RUN = docker run --rm --user $(RUST_USER) \
 	-v "$(ROOT_DIR)":$(WORKDIR) -w $(WORKDIR) \
-	-v toolbox-cargo-registry:/root/.cargo/registry \
+	-v toolbox-cargo-home:/cargo \
 	--entrypoint bash
-
-FIX_RUST_OWNERSHIP := sudo chown -R $(LOCAL_UID):$(LOCAL_GID)
 
 # ----------------------------------------------------------
 # Reusable macros
@@ -87,9 +87,15 @@ define run_toolbox_background
 		toolbox-$(1):latest tail -f /dev/null
 endef
 
+# Build the image if it is missing or predates running as the calling user.
+define ensure_rust_image
+	@docker image inspect -f '{{.Config.Env}}' $(RUST_IMAGE) 2>/dev/null | grep -q 'CARGO_HOME=/cargo' || \
+		$(MAKE) --no-print-directory _build-one BOX=rust
+endef
+
 define rust_cmd
-	@docker image inspect $(RUST_IMAGE) >/dev/null 2>&1 || $(MAKE) --no-print-directory _build-one BOX=rust
-	@$(RUST_RUN) $(RUST_IMAGE) -lc 'cd $(1) && $(2)'
+	$(call ensure_rust_image)
+	@$(RUST_RUN) $(RUST_IMAGE) -c 'cd $(1) && $(2)'
 endef
 
 define require_target
@@ -376,7 +382,7 @@ aws-shell:
 	@docker exec -it dev-aws bash || { echo "dev-aws is not running. Use: make up-dev"; exit 1; }
 
 tf-shell:
-	@docker exec -it dev-terraform sh || { echo "dev-terraform is not running. Use: make up-dev"; exit 1; }
+	@docker exec -it dev-terraform bash || { echo "dev-terraform is not running. Use: make up-dev"; exit 1; }
 
 dotnet-shell:
 	@docker exec -it dev-dotnet bash || { echo "dev-dotnet is not running. Use: make up-dev"; exit 1; }
@@ -385,8 +391,8 @@ go-shell:
 	@docker compose --profile dev run --rm --entrypoint bash go
 
 rust-shell:
-	@docker image inspect $(RUST_IMAGE) >/dev/null 2>&1 || $(MAKE) --no-print-directory _build-one BOX=rust
-	@$(RUST_RUN) -it --user $(LOCAL_UID):$(LOCAL_GID) $(RUST_IMAGE)
+	$(call ensure_rust_image)
+	@$(RUST_RUN) -it $(RUST_IMAGE)
 
 rust-check:
 	$(call rust_cmd,.,rustc --version && cargo --version && cargo audit --version && rustup target list --installed)
@@ -604,10 +610,10 @@ makefile-check:
 clean: clean-rust clean-reports clean-temp
 	@echo "Repository cleanup complete!"
 
+# As root: older versions of these targets left root-owned output behind.
+clean-rust: RUST_USER := 0:0
 clean-rust:
 	@echo "Cleaning Rust build artifacts..."
-	$(call rust_cmd,$(TOOLS_DIR),cargo clean)
-	@echo "Wiping lingering root-owned target directories..."
 	$(call rust_cmd,.,find . -type d -name target -prune -exec rm -rf {} +)
 	@rm -rf "$(DIST_DIR)"
 
