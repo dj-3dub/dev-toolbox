@@ -2,7 +2,7 @@ FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH=amd64
-ARG ORAS_VERSION=1.4.0
+ARG ORAS_VERSION=1.5.0
 ARG CRANE_VERSION=v0.22.1
 
 RUN apt-get update && apt-get install -y \

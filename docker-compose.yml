@@ -1,7 +1,7 @@
 services:
   # ---------- arcane (The Manager) ----------
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.2.1
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     container_name: arcane
     restart: unless-stopped
     ports:
@@ -98,7 +98,7 @@ services:
     profiles: ["dev"]
 
   python:
-    image: python:3.14-slim-trixie
+    image: python:3.15-slim-trixie
     container_name: dev-python
     working_dir: /workspace
     volumes:
@@ -109,7 +109,7 @@ services:
     profiles: ["dev"]
 
   go:
-    image: golang:1.27.4-trixie
+    image: golang:1.27.5-trixie
     container_name: dev-go
     working_dir: /workspace
     volumes:
@@ -146,7 +146,7 @@ services:
     profiles: ["dev"]
 
   aws:
-    image: amazon/aws-cli:2.43.3
+    image: amazon/aws-cli:2.44.8
     container_name: dev-aws
     volumes:
       - ${HOME}/.aws:/root/.aws:ro
@@ -193,7 +193,7 @@ services:
     profiles: ["dotnet"]
 
   wireshark:
-    image: lscr.io/linuxserver/wireshark:4.6.9
+    image: lscr.io/linuxserver/wireshark:4.6.11
     container_name: dev-wireshark
     network_mode: "host"
     cap_add:
@@ -222,7 +222,7 @@ services:
 
   # ---------- Monitoring Stack ----------
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: monitoring-prometheus
     restart: unless-stopped
     ports:
@@ -256,7 +256,7 @@ services:
     profiles: ["monitoring"]
 
   grafana:
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.1
     container_name: monitoring-grafana
     restart: unless-stopped
     ports:
@@ -288,7 +288,7 @@ services:
     profiles: ["monitoring"]
 
   alloy:
-    image: grafana/alloy:v1.22.0
+    image: grafana/alloy:v1.23.0
     container_name: monitoring-alloy
     restart: unless-stopped
     volumes:
@@ -330,7 +330,7 @@ services:
     profiles: ["monitoring"]
 
   cadvisor:
-    image: ghcr.io/google/cadvisor:v0.61.1
+    image: ghcr.io/google/cadvisor:v0.62.0
     container_name: monitoring-cadvisor
     restart: unless-stopped
     volumes:
