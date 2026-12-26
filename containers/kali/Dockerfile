@@ -31,16 +31,18 @@ RUN apt-get update && \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # --- Network-heavy toolset (in its own layer for caching) ---
+# One unknown package name makes apt install none of them, so let it fail the
+# build. nping ships in nmap; dumpcap comes with tshark.
 RUN apt-get update && \
     if [ "${TOOLSET}" = "network" ]; then \
       apt-get install -y --no-install-recommends \
-        nmap masscan arp-scan hping3 nping tcpreplay tcptraceroute iperf3 iperf \
-        tcpdump tshark wireshark-cli dumpcap aircrack-ng wireless-tools bettercap \
+        nmap masscan arp-scan hping3 tcpreplay tcptraceroute iperf3 iperf \
+        tcpdump tshark aircrack-ng wireless-tools bettercap \
         mitmproxy ettercap-text-only sipgrep sipvicious gobuster nikto sqlmap \
         hydra ncrack iftop nethogs iptraf-ng bmon tcptrack ethtool arping fping \
         ipcalc sipcalc ndisc6 conntrack nftables iptables iptables-persistent \
-        ngrep tcpflow netcat socat ssldump python3-scapy python3-pexpect \
-        python3-requests wordlists seclists libcap2-bin || true \
+        ngrep tcpflow netcat-openbsd socat ssldump python3-scapy python3-pexpect \
+        python3-requests wordlists seclists libcap2-bin \
     ; elif [ "${TOOLSET}" = "full" ]; then \
       apt-get install -y --no-install-recommends \
         kali-linux-headless kali-tools-top10 kali-tools-information-gathering \
@@ -51,7 +53,7 @@ RUN apt-get update && \
     fi && \
     apt-get clean && rm -rf /var/lib/apt/lists/*
 
-RUN setcap cap_net_raw,cap_net_admin=eip /usr/bin/dumpcap || true
+RUN setcap cap_net_raw,cap_net_admin=eip /usr/bin/dumpcap
 
 ENV LANG=en_US.UTF-8
 ENV LC_ALL=en_US.UTF-8

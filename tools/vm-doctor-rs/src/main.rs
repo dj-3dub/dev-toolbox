@@ -31,6 +31,8 @@ fn main() -> Result<()> {
     let started = Instant::now();
     let executor = Executor::new(cli.host.clone(), Duration::from_secs(cli.timeout));
 
+    executor.check_connection()?;
+
     let os_result = executor.run(". /etc/os-release 2>/dev/null && echo ${ID:-unknown}")?;
 
     let os_id = if os_result.stdout.is_empty() {
@@ -60,7 +62,7 @@ fn main() -> Result<()> {
         BTreeMap::new()
     };
 
-    let docker_health = docker_present.then(|| docker_health_summary(&docker));
+    let docker_health = docker_health_summary(&docker);
 
     let health = health::analyze(&checks, &docker, docker_present, docker_health.as_ref());
 

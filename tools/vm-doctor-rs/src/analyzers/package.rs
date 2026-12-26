@@ -88,12 +88,9 @@ fn analyze_autoremove(context: &AnalysisContext<'_>, findings: &mut Vec<Finding>
         return;
     }
 
-    let output = result.stdout.to_lowercase();
+    let count = count_removable(&result.stdout);
 
-    let nothing_to_remove =
-        output.contains("0 to remove") || output.contains("0 newly installed, 0 to remove");
-
-    if nothing_to_remove {
+    if count == 0 {
         findings.push(Finding {
             category: "packages".to_string(),
             name: "autoremove".to_string(),
@@ -106,12 +103,29 @@ fn analyze_autoremove(context: &AnalysisContext<'_>, findings: &mut Vec<Finding>
             category: "packages".to_string(),
             name: "autoremove".to_string(),
             severity: Severity::Info,
-            summary: "Unused packages may be available for removal".to_string(),
+            summary: format!("{count} unused packages can be removed"),
             recommendation: Some(
-                "Review with `sudo apt autoremove --dry-run` before removing packages.".to_string(),
+                "Review with `apt-get -s autoremove` or `dnf repoquery --unneeded` before removing packages."
+                    .to_string(),
             ),
         });
     }
+}
+
+/// Count removable packages from apt's "N to remove" summary line or, without
+/// one, from dnf's list of one package per line.
+fn count_removable(output: &str) -> usize {
+    let apt_count = output.lines().find_map(|line| {
+        let (before, _) = line.split_once(" to remove")?;
+        before.split_whitespace().last()?.parse().ok()
+    });
+
+    apt_count.unwrap_or_else(|| {
+        output
+            .lines()
+            .filter(|line| !line.trim().is_empty())
+            .count()
+    })
 }
 
 fn analyze_package_cache(context: &AnalysisContext<'_>, findings: &mut Vec<Finding>) {
@@ -197,7 +211,22 @@ fn format_bytes(bytes: u64) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{format_bytes, parse_du_size};
+    use super::{count_removable, format_bytes, parse_du_size};
+
+    #[test]
+    fn counts_removable_packages() {
+        for count in [0, 5, 10, 120] {
+            let apt = format!(
+                "The following packages will be REMOVED:\n  foo*\n\
+                 0 upgraded, 0 newly installed, {count} to remove and 3 not upgraded.\n\
+                 Purg foo [1.0]"
+            );
+            assert_eq!(count_removable(&apt), count);
+        }
+
+        assert_eq!(count_removable(""), 0);
+        assert_eq!(count_removable("foo-0:1.0-1.x86_64\nbar-0:2.0-1.noarch"), 2);
+    }
 
     #[test]
     fn parses_du_sizes() {

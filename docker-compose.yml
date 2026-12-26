@@ -202,6 +202,14 @@ services:
       - PUID=1000
       - PGID=1000
       - TITLE=Toolbox-Wireshark
+      # Host networking exposes the web desktop directly, so listen on
+      # loopback only. Set WIRESHARK_PASSWORD before widening WIRESHARK_ADDR.
+      - SELKIES_ADDR=${WIRESHARK_ADDR:-127.0.0.1}
+      # Not the image's default 3000/3001: Grafana uses 3000.
+      - CUSTOM_PORT=${WIRESHARK_PORT:-3010}
+      - CUSTOM_HTTPS_PORT=${WIRESHARK_HTTPS_PORT:-3011}
+      - CUSTOM_USER=${WIRESHARK_USER:-wireshark}
+      - PASSWORD=${WIRESHARK_PASSWORD:-}
     volumes:
       - ./containers/wireshark/config:/config
     profiles: ["dev"]

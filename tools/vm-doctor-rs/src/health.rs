@@ -150,6 +150,25 @@ mod tests {
     }
 
     #[test]
+    fn inaccessible_docker_is_not_a_pass() {
+        let docker = ["docker_ps", "docker_df", "docker_exited"]
+            .map(|name| (name.to_string(), result(1)))
+            .into();
+        let health = crate::docker::docker_health_summary(&docker);
+        let summary = super::analyze(&BTreeMap::new(), &docker, true, health.as_ref());
+
+        let docker_findings = summary
+            .findings
+            .iter()
+            .filter(|f| f.category == "docker" || f.name == "build_cache")
+            .collect::<Vec<_>>();
+
+        assert_eq!(docker_findings.len(), 1, "{docker_findings:?}");
+        assert_eq!(docker_findings[0].name, "availability");
+        assert!(matches!(docker_findings[0].severity, Severity::Warn));
+    }
+
+    #[test]
     fn health_score_deducts_for_warnings_and_failures() {
         let summary = build_summary(vec![
             Finding {

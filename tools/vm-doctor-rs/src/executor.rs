@@ -1,5 +1,5 @@
 use crate::models::CommandResult;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use std::time::Duration;
 use toolbox_core::exec;
 
@@ -40,6 +40,22 @@ impl Executor {
             stdout: output.stdout.trim().to_string(),
             stderr: output.stderr.trim().to_string(),
         })
+    }
+
+    /// Fail early if the remote host cannot be reached, rather than running
+    /// every check against it and scoring the failures. ssh reserves exit
+    /// code 255 for its own errors.
+    pub fn check_connection(&self) -> Result<()> {
+        let Some(host) = &self.host else {
+            return Ok(());
+        };
+
+        let result = self.run("true")?;
+        if matches!(result.rc, 255 | exec::TIMEOUT_EXIT_CODE) {
+            bail!("cannot connect to {host}: {}", result.stderr);
+        }
+
+        Ok(())
     }
 
     pub fn command_exists(&self, command: &str) -> bool {
