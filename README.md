@@ -103,7 +103,7 @@ All environments are managed through a unified Makefile that acts as the control
 | Monitoring  | Prometheus, Grafana and observability utilities |
 | Security    | Trivy, Syft, Grype and SBOM generation          |
 | OCI         | ORAS, Crane, Skopeo, Podman and Buildah         |
-| AWS         | Cloud automation tooling                        |
+| AWS         | AWS Emulator: local AWS APIs, with the AWS CLI  |
 | Ansible     | Configuration management and orchestration      |
 
 ---
@@ -232,6 +232,36 @@ Typical workflows include:
 * GitOps
 * manifest validation
 * deployment verification
+
+---
+
+# AWS Emulator
+
+The AWS toolbox runs [AWS Emulator](https://github.com/aws/aws-emulator), so you can test against AWS APIs without an account. `make up-dev` starts it with the other toolboxes.
+
+```bash
+make aws-shell              # shell with the AWS CLI pointed at the emulator
+aws s3 mb s3://demo         # creates a bucket in the emulator, not in AWS
+```
+
+To use it from the host, point your SDK or CLI at it, and unset any real credentials first:
+
+```bash
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
+export AWS_ENDPOINT_URL=https://127.0.0.1:9297
+export AWS_SHARED_CREDENTIALS_FILE=~/.aws/emulator/9297/emulator_credentials
+export AWS_CONFIG_FILE=~/.aws/emulator/9297/config
+export AWS_CA_BUNDLE=~/.aws/emulator/9297/ca.pem
+export AWS_EC2_METADATA_DISABLED=true AWS_DISABLE_HOST_PREFIX_INJECTION=true
+export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
+```
+
+* If `AWS_ENDPOINT_URL` is not set, your code calls real AWS.
+* It is reachable at `127.0.0.1:9297` from the host and from host-network toolboxes (Ubuntu, Debian, Rocky, Kali started by `make up-dev`). Its certificate does not cover other names, so bridge-network toolboxes such as Python and Terraform cannot use `https://aws:9297`.
+* Resources are kept in memory and are lost when the container stops. Each start creates new credentials.
+* Do not use it to test IAM or other security controls, and keep real data out of it.
+* Telemetry is turned off here; set `EMULATOR_TELEMETRY=on` in `.env` to enable it.
+* Only the latest release gets security fixes. To upgrade, change `AWS_EMULATOR_VERSION` in `containers/aws/Dockerfile`.
 
 ---
 
