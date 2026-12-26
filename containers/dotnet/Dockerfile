@@ -4,7 +4,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV PATH="${PATH}:/root/.dotnet/tools"
 
 ARG TARGETARCH=amd64
-ARG YQ_VERSION=v4.54.3
+ARG YQ_VERSION=v4.55.1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \

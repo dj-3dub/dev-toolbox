@@ -13,7 +13,7 @@ ARG TFLINT_VERSION=v0.66.0
 # tfsec is in maintenance (merged into Trivy); v1.28.14 is its final release.
 ARG TFSEC_VERSION=v1.28.14
 ARG INFRACOST_VERSION=v0.10.54
-ARG TFSWITCH_VERSION=v1.20.0
+ARG TFSWITCH_VERSION=v1.22.0
 
 # 1. Install System Basics
 RUN apt-get update && apt-get install -y --no-install-recommends \

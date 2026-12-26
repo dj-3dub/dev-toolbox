@@ -2,8 +2,8 @@ FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ARG TRIVY_VERSION=v0.77.0
-ARG SYFT_VERSION=v1.57.2
-ARG GRYPE_VERSION=v0.122.1
+ARG SYFT_VERSION=v1.58.0
+ARG GRYPE_VERSION=v0.124.0
 
 RUN apt-get update && apt-get install -y \
     bash zsh git curl wget ca-certificates gnupg lsb-release \

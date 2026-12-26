@@ -2,8 +2,8 @@ FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH=amd64
-ARG KUBECTL_VERSION=v1.37.3
-ARG HELM_VERSION=v4.3.2
+ARG KUBECTL_VERSION=v1.38.0
+ARG HELM_VERSION=v4.3.3
 
 RUN apt-get update && apt-get install -y \
     bash zsh curl wget git ca-certificates gnupg lsb-release \
