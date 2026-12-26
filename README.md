@@ -24,7 +24,7 @@ The platform is designed for:
 * Infrastructure Engineers
 * Homelab enthusiasts
 
-Every toolbox is isolated, disposable, version-controlled, and reproducible.
+Every toolbox is disposable, version-controlled, and reproducible. They keep tools off your workstation, but they are not a security boundary: see [Host access](#host-access).
 
 ---
 
@@ -96,6 +96,7 @@ All environments are managed through a unified Makefile that acts as the control
 | Alpine      | Lightweight container debugging                 |
 | Python      | Infrastructure automation and cloud scripting   |
 | Go          | Go development and automation                   |
+| Rust        | Rust development; builds the tools in `tools/`  |
 | .NET        | .NET development environment                    |
 | PowerShell  | Cross-platform PowerShell automation            |
 | Terraform   | Infrastructure as Code                          |
@@ -105,6 +106,8 @@ All environments are managed through a unified Makefile that acts as the control
 | OCI         | ORAS, Crane, Skopeo, Podman and Buildah         |
 | AWS         | AWS Emulator: local AWS APIs, with the AWS CLI  |
 | Ansible     | Configuration management and orchestration      |
+
+`make up-dev` also starts two web apps: [Arcane](#arcane), to manage Docker, and [Wireshark](#wireshark).
 
 ---
 
@@ -123,7 +126,15 @@ Verify your environment:
 make preflight
 ```
 
-Build every toolbox:
+Start the development toolboxes in the background:
+
+```bash
+make up-dev
+```
+
+The first run builds every image it needs, so it can take a while. `make ps` lists what is running, and `make down` stops it all. Compose needs both `.env` files even for services that do not use them; if one is missing, it fails with an error such as `GRAFANA_ADMIN_PASSWORD is missing a value`.
+
+To build every toolbox image, including those `make up-dev` does not start:
 
 ```bash
 make build
@@ -189,6 +200,38 @@ make rocky-shell
 
 ---
 
+## Development Shells
+
+These open a shell in a toolbox started by `make up-dev`:
+
+```bash
+make tf-shell       # Terraform, tflint, tfsec, infracost
+make dotnet-shell
+make aws-shell      # AWS CLI pointed at the AWS Emulator
+```
+
+These start their own container, so `make up-dev` is not needed:
+
+```bash
+make go-shell
+make rust-shell     # runs as your user, so build output is not owned by root
+```
+
+If an older version of this repo left a root-owned `tools/target`, run `make clean-rust` once.
+
+---
+
+## Host Access
+
+Some toolboxes can control the whole machine, so run only code you trust in them:
+
+* Toolboxes started with `make ubuntu`, `make python`, `make kali-up` and the other interactive and persistent commands are privileged, and mount the host's filesystem (writable) and the Docker socket.
+* Ubuntu, Debian, Rocky and Kali are also privileged when started by `make up-dev`, and mount the Docker socket.
+* Arcane mounts the Docker socket.
+* The other toolboxes started by `make up-dev` are not privileged. They mount this repository, and Terraform and Ansible can also read `~/.ssh` (Terraform `~/.aws` too).
+
+---
+
 # Infrastructure Automation
 
 The Python toolbox includes a modern automation stack for infrastructure engineering.
@@ -212,7 +255,6 @@ Core libraries include:
 This environment is intended for:
 
 * AWS automation
-* LocalStack development
 * Infrastructure scripting
 * Kubernetes automation
 * SSH automation
@@ -262,6 +304,69 @@ export AWS_REGION=us-east-1 AWS_DEFAULT_REGION=us-east-1
 * Do not use it to test IAM or other security controls, and keep real data out of it.
 * Telemetry is turned off here; set `EMULATOR_TELEMETRY=on` in `.env` to enable it.
 * Only the latest release gets security fixes. To upgrade, change `AWS_EMULATOR_VERSION` in `containers/aws/Dockerfile`.
+
+---
+
+# Web Apps
+
+`make up-dev` starts both. They listen on this machine only by default.
+
+| App | URL |
+| --- | --- |
+| Arcane | http://localhost:3552 |
+| Wireshark | https://localhost:3011 (self-signed certificate) |
+
+From another computer, use an SSH tunnel and then open the same URLs there:
+
+```bash
+ssh -L 3552:localhost:3552 -L 3011:localhost:3011 <user>@<host>
+```
+
+## Arcane
+
+[Arcane](https://github.com/getarcaneapp/arcane) manages Docker from the browser. Whoever logs in controls Docker, and so the host.
+
+* **First login:** the user is `arcane`. Its generated password is printed by the command below, and Arcane asks you to change it.
+
+  ```bash
+  docker cp arcane:/app/data/initial-admin-password - | tar -xO
+  ```
+
+* **Forgotten password:**
+
+  ```bash
+  docker exec -it -e ARCANE_ALLOW_CLI_PASSWORD_RESET=true arcane ./arcane admin reset-password
+  ```
+
+* **Network access:** to open it to a trusted network, set `BIND_ARCANE=0.0.0.0` in `.env` and run `make up-arcane`. The connection is plain HTTP.
+* **Encryption key:** set `ARCANE_ENCRYPTION_KEY` in `arcane/.env` once. If it changes, credentials saved in Arcane can no longer be read.
+* Arcane can delete the toolbox containers and images. `make up-dev` brings them back, rebuilding images if needed.
+
+## Wireshark
+
+Wireshark runs as a web desktop and can capture the host's traffic. It has no login by default. Before changing `WIRESHARK_ADDR` in `.env` to open it to a network, set `WIRESHARK_PASSWORD` (the user is `wireshark`).
+
+Starting it may change `containers/wireshark/config/.bashrc`, which git tracks. `git restore` that file rather than committing it.
+
+---
+
+# Ansible
+
+The Ansible toolbox sets up Ubuntu and RHEL-family hosts: base packages, SSH hardening and fail2ban, developer tools, Docker, and monitoring agents (Zabbix on Ubuntu only).
+
+Edit `containers/ansible/inventory/hosts.ini` first, then preview the changes before applying them:
+
+```bash
+docker exec -it dev-ansible bash
+cd containers/ansible
+ansible all -m ping
+ansible-playbook playbooks/bootstrap.yml --check --diff --limit <host>
+ansible-playbook playbooks/bootstrap.yml --limit <host>
+```
+
+The playbook turns off SSH login as root, so make sure another user with sudo can log in first. Password login stays on unless you set `ssh_disable_password_auth: true`.
+
+Add `--ask-become-pass` if sudo needs a password on the host. On a new host, `--check` can fail at steps that depend on a package or repository it has not installed yet.
 
 ---
 
@@ -484,6 +589,7 @@ No additional build logic is required.
 
 ```
 .
+├── arcane/                  # Arcane settings, and a standalone Compose file
 ├── bin/
 │   ├── net-triage-legacy
 │   └── vm-doctor            # legacy Python wrapper (--fix)
@@ -503,7 +609,10 @@ No additional build logic is required.
 │   ├── ansible/
 │   ├── powershell/
 │   ├── go/
-│   └── dotnet/
+│   ├── rust/
+│   ├── dotnet/
+│   ├── aws/
+│   └── wireshark/           # settings only, uses a ready-made image
 │
 ├── monitoring/
 ├── scripts/
@@ -512,6 +621,7 @@ No additional build logic is required.
 │   ├── vm-doctor-rs/
 │   └── net-triage-rs/
 ├── .github/
+├── docker-compose.yml
 ├── Makefile
 └── README.md
 ```
@@ -530,9 +640,9 @@ Every environment is version-controlled and repeatable.
 
 Toolboxes launch in seconds.
 
-### Isolation
+### Containerization
 
-Every workflow is containerized.
+Every workflow runs in a container, so tools and their dependencies stay off the host.
 
 ### Automation First
 
