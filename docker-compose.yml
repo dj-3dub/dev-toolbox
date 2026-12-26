@@ -5,7 +5,8 @@ services:
     container_name: arcane
     restart: unless-stopped
     ports:
-      - "3552:3552"
+      # Loopback only: whoever logs in controls Docker, and so this machine.
+      - "${BIND_ARCANE:-127.0.0.1}:3552:3552"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - arcane-data:/app/data
