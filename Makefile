@@ -473,8 +473,10 @@ doctor-install-timer: doctor-install
 doctor-legacy-fix:
 	@./bin/vm-doctor --fix
 
+# Build cache only; asks before deleting. The full (dangerous) prune is
+# `bin/vm-doctor --docker-prune`.
 doctor-legacy-docker-cache:
-	@./bin/vm-doctor --docker-prune
+	@docker builder prune
 
 # ----------------------------------------------------------
 # Network triage
