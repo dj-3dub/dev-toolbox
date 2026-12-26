@@ -252,7 +252,8 @@ services:
     container_name: monitoring-prometheus
     restart: unless-stopped
     ports:
-      - "9091:9090"
+      # No login, and anyone who can reach it could reload it.
+      - "${MONITORING_BIND:-127.0.0.1}:9091:9090"
     volumes:
       - ./monitoring/prometheus:/etc/prometheus:ro
       - prometheus-data:/prometheus
@@ -270,7 +271,7 @@ services:
     container_name: monitoring-alertmanager
     restart: unless-stopped
     ports:
-      - "9093:9093"
+      - "${MONITORING_BIND:-127.0.0.1}:9093:9093"
     volumes:
       - ./monitoring/alertmanager:/etc/alertmanager:ro
       - alertmanager-data:/alertmanager
@@ -303,7 +304,7 @@ services:
     container_name: monitoring-loki
     restart: unless-stopped
     ports:
-      - "3100:3100"
+      - "${MONITORING_BIND:-127.0.0.1}:3100:3100"
     volumes:
       - ./monitoring/loki:/etc/loki:ro
       - loki-data:/loki

@@ -23,3 +23,12 @@ schema_config:
       index:
         prefix: index_
         period: 24h
+
+# Without this, logs are kept forever and eventually fill the disk.
+limits_config:
+  retention_period: 30d
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem

@@ -340,6 +340,7 @@ logs:
 # Validate with the same pinned images the stack runs (read from compose).
 PROM_IMAGE = $(shell sed -n 's/^ *image: \(prom\/prometheus:.*\)/\1/p' docker-compose.yml)
 AM_IMAGE = $(shell sed -n 's/^ *image: \(prom\/alertmanager:.*\)/\1/p' docker-compose.yml)
+LOKI_IMAGE = $(shell sed -n 's/^ *image: \(grafana\/loki:.*\)/\1/p' docker-compose.yml)
 ALLOY_IMAGE = $(shell sed -n 's/^ *image: \(grafana\/alloy:.*\)/\1/p' docker-compose.yml)
 PROM_RULE_FILES = $(patsubst monitoring/prometheus/%,/etc/prometheus/%,$(wildcard monitoring/prometheus/rules/*.yml))
 
@@ -355,6 +356,9 @@ monitoring-check:
 	@echo "Alertmanager config ($(AM_IMAGE))"
 	@docker run --rm -v "$(ROOT_DIR)/monitoring/alertmanager:/etc/alertmanager:ro" --entrypoint amtool \
 		$(AM_IMAGE) check-config /etc/alertmanager/alertmanager.yml
+	@echo "Loki config ($(LOKI_IMAGE))"
+	@docker run --rm -v "$(ROOT_DIR)/monitoring/loki:/etc/loki:ro" \
+		$(LOKI_IMAGE) -config.file=/etc/loki/loki.yml -verify-config
 	@echo "Alloy config ($(ALLOY_IMAGE))"
 	@docker run --rm -v "$(ROOT_DIR)/monitoring/alloy:/etc/alloy:ro" \
 		$(ALLOY_IMAGE) fmt /etc/alloy/config.alloy >/dev/null

@@ -288,6 +288,10 @@ make mon-reload         # apply config/rule edits without restarting
 | Prometheus | http://localhost:9091 |
 | Alertmanager | http://localhost:9093 |
 
+Prometheus, Alertmanager and Loki have no login, so they listen on this machine only. From another computer, use Grafana (which queries all three) or an SSH tunnel, for example `ssh -L 9091:localhost:9091 <host>`. To open them to a trusted network, set `MONITORING_BIND=0.0.0.0` in `.env`.
+
+Loki keeps logs for 30 days (`retention_period` in `monitoring/loki/loki.yml`).
+
 Prometheus also scrapes Alertmanager, Loki, Alloy, Grafana and itself, so a broken component raises an alert instead of leaving a silent gap.
 
 ## Alerts
